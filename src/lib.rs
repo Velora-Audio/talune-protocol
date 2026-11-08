@@ -1329,6 +1329,8 @@ pub mod payloads {
         pub artist_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub album_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub artists: Vec<TrackArtist>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub image_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1337,6 +1339,12 @@ pub mod payloads {
         pub images: Option<ImageTemplate>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub qualities: Vec<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct TrackArtist {
+        pub id: String,
+        pub name: String,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1478,6 +1486,8 @@ pub mod payloads {
         pub max_seconds: Option<u64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub source: Option<QueueSource>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub shuffle: Option<bool>,
     }
 
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

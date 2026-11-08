@@ -1993,6 +1993,9 @@
         },
         "source": {
           "$ref": "#/$defs/queueSource"
+        },
+        "shuffle": {
+          "type": "boolean"
         }
       },
       "additionalProperties": true
@@ -2172,6 +2175,12 @@
             "null"
           ]
         },
+        "artists": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trackArtist"
+          }
+        },
         "image_id": {
           "type": [
             "string",
@@ -2200,6 +2209,22 @@
           "items": {
             "$ref": "#/$defs/quality"
           }
+        }
+      },
+      "additionalProperties": true
+    },
+    "trackArtist": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
         }
       },
       "additionalProperties": true

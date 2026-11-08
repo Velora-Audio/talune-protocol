@@ -38,6 +38,10 @@ tem como levar ao álbum nem ao artista.
   - `artists?: [{ "id": string, "name": string }]`, na ordem da API.
 - `artist` (texto) continua para cliente antigo.
 - Fixture `track` com dois artistas e `album_id`.
+- Implementação: `TrackDetail.artists` é lista omitida quando vazia
+  (`TrackArtist { id, name }`); `album_id` e `artist_id` já existiam no tipo e
+  no schema. Fixture `responses/track.detail.json` atualizada. Itens de
+  catálogo já carregam `artist_id` e `album_id`.
 
 ### 1.2 Tocar embaralhado
 
@@ -52,6 +56,9 @@ embaralhar recomeça a mesma música.
   para `queue.unshuffle`.
 - Duas chamadas seguidas com a mesma lista dão ordens diferentes, salvo
   colisão de seed.
+- Implementação: `PlayParams.shuffle?` (schema e `payloads`), fixture
+  `requests/play.shuffle.json`. `shuffle: false` ou ausente mantém o `play`
+  anterior. Com `shuffle: true` e `source`, o `source` segue valendo.
 
 ### 1.3 Formato servido para o badge
 

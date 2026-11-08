@@ -17,7 +17,7 @@
 | `suggest` | `query`, `limit` | sugestões |
 | `track` | `id` | `TrackDetail` (v1.13: `id` mais `title?`, `artist?`, `album?`, `image_id?`, `duration_ms?`, `images?`) |
 | `lyrics` | `track_id` | texto e sincronizada |
-| `play` | `tracks`, `index` opcional (v1.16), `quality`, `device`, `autoplay`, `exclusive`, `start_seconds`, `max_seconds`, `source` opcional (v1.11) | ok |
+| `play` | `tracks`, `index` opcional (v1.16), `quality`, `device`, `autoplay`, `exclusive`, `start_seconds`, `max_seconds`, `source` opcional (v1.11), `shuffle` opcional (v1.17) | ok |
 | `pause`, `resume`, `stop` | — | ok |
 | `seek` | `seconds` | ok |
 | `next`, `previous` | — | ok |

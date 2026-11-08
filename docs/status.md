@@ -7,7 +7,8 @@ Data: 2026-11-08.
 - Protocolo v1.17 (`PROTOCOL_MINOR` = 17, crate 0.15.0), aditivo. `queue.shuffle`
   aceita `pivot: null` explícito (sem âncora); `quality_tiers::HI_RES_192`
   (`hi_res_192`) para 24 bits e 176,4 kHz ou mais; `CatalogItem.quality_tier?`;
-  `TrackDetail` ganha `artist_id?`, `album_id?` e `qualities?`. Tag `v1.17.0` só
+  `TrackDetail` ganha `artist_id?`, `album_id?`, `artists?` e `qualities?`;
+  `play` ganha `shuffle?`. Tag `v1.17.0` só
   o dono cria. Spec em `docs/specs/2026-11-08-v1-17-player-links-shuffle-quality.md`.
 - Protocolo v1.16 (`PROTOCOL_MINOR` = 16, crate 0.14.0), aditivo.
   `mute.set` adicionado; `status` ganha `muted`, `quality_requested`,

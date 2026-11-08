@@ -36,7 +36,9 @@ fn play_params_round_trip() {
         start_seconds,
         max_seconds,
         source,
+        shuffle,
     } = round_trip(include_str!("../fixtures/requests/play.json"));
+    assert_eq!(shuffle, None);
     assert_eq!(tracks, [1]);
     assert_eq!(index, Some(0));
     assert_eq!(quality.as_deref(), Some("LOSSLESS"));
@@ -56,6 +58,24 @@ fn play_params_with_source_round_trip() {
     assert_eq!(source.title, "Desire");
     assert_eq!(source.item_type.as_deref(), Some("album"));
     assert_eq!(source.item_id.as_deref(), Some("7"));
+}
+
+#[test]
+fn play_params_shuffle_round_trip() {
+    let play = round_trip::<PlayParams>(include_str!("../fixtures/requests/play.shuffle.json"));
+    assert_eq!(play.shuffle, Some(true));
+    assert_eq!(play.index, None);
+    assert_eq!(play.tracks, vec![1, 2, 3]);
+}
+
+#[test]
+fn play_params_without_shuffle_stay_absent() {
+    let play = round_trip::<PlayParams>(include_str!("../fixtures/requests/play.json"));
+    assert_eq!(play.shuffle, None);
+    assert!(serde_json::to_value(&play)
+        .unwrap()
+        .get("shuffle")
+        .is_none());
 }
 
 #[test]

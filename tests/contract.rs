@@ -1816,8 +1816,12 @@ fn track_detail_fixture_is_typed() {
     let detail: TrackDetail = serde_json::from_value(response.result.unwrap()).unwrap();
     assert_eq!(detail.id, 1);
     assert_eq!(detail.title.as_deref(), Some("Faixa"));
-    assert_eq!(detail.artist.as_deref(), Some("Artista"));
+    assert_eq!(detail.artist.as_deref(), Some("Artista, Convidado"));
     assert_eq!(detail.album.as_deref(), Some("Álbum"));
+    assert_eq!(detail.album_id.as_deref(), Some("100"));
+    assert_eq!(detail.artists.len(), 2);
+    assert_eq!(detail.artists[0].id, "10");
+    assert_eq!(detail.artists[1].name, "Convidado");
     assert_eq!(detail.image_id.as_deref(), Some("aa-bb-cc"));
     assert_eq!(detail.duration_ms, Some(215000));
     assert!(detail.images.is_some());
@@ -1834,6 +1838,7 @@ fn track_result_1_12_still_parses_without_a_table_key() {
     assert_eq!(detail.id, 1);
     assert_eq!(detail.title.as_deref(), Some("Track"));
     assert_eq!(detail.artist, None);
+    assert!(detail.artists.is_empty());
     assert_eq!(detail.images, None);
 }
 
