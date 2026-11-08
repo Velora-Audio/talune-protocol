@@ -108,7 +108,8 @@ restringe. A resposta continua `SearchResults` do core: `tracks`, `albums`,
 `queue.shuffle` e `queue.unshuffle` entraram no wire na v1.10, com o contrato
 em [specs/2026-11-01-queue-shuffle.md](specs/2026-11-01-queue-shuffle.md).
 `queue.shuffle` aceita `seed` u32 e `pivot` i64 opcionais. Sem `seed`, o engine
-gera um u32 e devolve em `result.seed`. Sem `pivot`, usa a faixa atual do
+gera um u32 e devolve em `result.seed`. `pivot: null` explícito (v1.17) pede ordem sem âncora: a primeira faixa varia com a seed.
+Sem `pivot`, usa a faixa atual do
 player; sem faixa atual, a primeira da fila. O pivot fica em primeiro e o
 índice devolvido é 0. A mesma seed, a mesma fila e o mesmo pivot devolvem a
 mesma ordem, porque o engine sempre parte da fila original guardada no daemon.
@@ -167,7 +168,9 @@ na v1.11: o tier (`lossy`, `lossless` ou `hi_res`) é o `resolved_tier` do core
 prioridade; sem tier servido, a derivação pelo formato negociado e pela
 qualidade pedida decide (`LOW` → `lossy`; bits válidos acima de 16 ou taxa
 acima de 48 kHz → `hi_res`; formato não vazio → `lossless`) — e o rótulo
-(`16-BIT 44.1KHZ`) continua derivado só do formato. Uma implementação para o
+(`16-BIT 44.1KHZ`) continua derivado só do formato. Na v1.17 o tier `hi_res_192` separa 24 bits com 176,4 kHz ou mais do `hi_res`; e
+`lossy` ganha rótulo `AAC 320 kbps` (HIGH) ou `AAC 96 kbps` (LOW) em
+`quality_label`. Uma implementação para o
 cliente único nos cinco alvos. Campo ausente significa qualidade servida
 desconhecida e sem formato negociado; cliente v1.10 deriva local como hoje.
 Regra em [specs/2026-11-04-params-and-seq.md](specs/2026-11-04-params-and-seq.md).

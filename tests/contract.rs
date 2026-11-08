@@ -746,7 +746,7 @@ fn volume_set_response_is_a_success() {
 #[test]
 fn protocol_version_is_1_16() {
     assert_eq!(ProtocolVersion::CURRENT.major, 1);
-    assert_eq!(ProtocolVersion::CURRENT.minor, 16);
+    assert_eq!(ProtocolVersion::CURRENT.minor, 17);
 }
 
 #[test]
@@ -1630,7 +1630,40 @@ fn queue_shuffle_params_are_optional() {
     let params: QueueShuffleParams =
         serde_json::from_value(json!({"seed": 42, "pivot": 2})).unwrap();
     assert_eq!(params.seed, Some(42));
-    assert_eq!(params.pivot, Some(2));
+    assert_eq!(params.pivot, Some(Some(2)));
+}
+
+#[test]
+fn queue_shuffle_explicit_null_pivot_differs_from_absent_pivot() {
+    let absent: QueueShuffleParams = serde_json::from_value(json!({"seed": 1})).unwrap();
+    let explicit: QueueShuffleParams =
+        serde_json::from_value(json!({"seed": 1, "pivot": null})).unwrap();
+    assert_eq!(absent.pivot, None);
+    assert_eq!(explicit.pivot, Some(None));
+    assert_eq!(serde_json::to_value(&absent).unwrap(), json!({"seed": 1}));
+    assert_eq!(
+        serde_json::to_value(&explicit).unwrap(),
+        json!({"seed": 1, "pivot": null})
+    );
+}
+
+#[test]
+fn queue_shuffle_no_pivot_fixture_parses_with_explicit_null() {
+    let Message::Request(request) = Message::parse(include_str!(
+        "../fixtures/requests/queue.shuffle.no-pivot.json"
+    ))
+    .unwrap() else {
+        panic!("fixture não é request");
+    };
+    assert_eq!(request.method, methods::QUEUE_SHUFFLE);
+    let params: QueueShuffleParams = serde_json::from_value(request.params).unwrap();
+    assert_eq!(params.pivot, Some(None));
+}
+
+#[test]
+fn quality_tiers_include_hi_res_192() {
+    assert_eq!(talune_protocol::quality_tiers::HI_RES_192, "hi_res_192");
+    assert!(talune_protocol::quality_tiers::ALL.contains(&"hi_res_192"));
 }
 
 #[test]
@@ -1643,7 +1676,7 @@ fn queue_shuffle_fixture_keeps_pivot_first_and_returns_seed() {
     assert_eq!(request.method, methods::QUEUE_SHUFFLE);
     let params: QueueShuffleParams = serde_json::from_value(request.params).unwrap();
     assert_eq!(params.seed, Some(42));
-    assert_eq!(params.pivot, Some(2));
+    assert_eq!(params.pivot, Some(Some(2)));
 
     let Message::Response(response) =
         Message::parse(include_str!("../fixtures/responses/queue.shuffle.json")).unwrap()

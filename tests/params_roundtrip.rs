@@ -134,7 +134,7 @@ fn queue_shuffle_without_scope_still_parses() {
     let plain =
         round_trip::<QueueShuffleParams>(include_str!("../fixtures/requests/queue.shuffle.json"));
     assert_eq!(plain.seed, Some(42));
-    assert_eq!(plain.pivot, Some(2));
+    assert_eq!(plain.pivot, Some(Some(2)));
     assert_eq!(plain.scope, None);
 }
 

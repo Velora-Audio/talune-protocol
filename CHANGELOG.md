@@ -11,6 +11,13 @@ do crate aparece em cada entrada. Regra no ADR 0003 da raiz.
 
 ### Added
 
+- Protocolo v1.17 (`PROTOCOL_MINOR` = 17, crate 0.15.0), aditivo.
+  - Shuffle sem pivô: `queue.shuffle.params.pivot` aceita `null` explícito, distinto de ausente. Ausente mantém o comportamento anterior (a faixa atual ancora quando há reprodução); `null` pede ordem sem âncora, e a primeira faixa varia com a seed. Fixture `requests/queue.shuffle.no-pivot.json`. Tipo Rust: `QueueShuffleParams.pivot: Option<Option<i64>>`.
+  - Tier: `quality_tiers::HI_RES_192` (`hi_res_192`) distingue a faixa de 24 bits e 176,4 kHz ou mais. Entra nos enums de `status.quality_tier` e `track.started.quality_tier`.
+  - Catálogo: `CatalogItem.quality_tier?` (`lossy`, `lossless`, `hi_res`), derivado de `quality` no core.
+  - Detalhe da faixa: `TrackDetail.artist_id?`, `album_id?` e `qualities?`.
+  - Tag `v1.17.0` só o dono cria. Spec em `docs/specs/2026-11-08-v1-17-player-links-shuffle-quality.md`.
+
 - Protocolo v1.16 (`PROTOCOL_MINOR` = 16, crate 0.14.0), aditivo.
   - Mute: método `mute.set` (`MuteSetParams { muted: bool }`), resposta `StatusSnapshot`, campos `status.muted?` e `playback.state.muted?`.
   - Qualidade: `status.quality_requested?` com a preferência do usuário (`LOW`, `HIGH`, `LOSSLESS`, `HI_RES_LOSSLESS`); `hello.qualities?` com `[{ "id": "LOW", "tier": "lossy" }, ...]`.

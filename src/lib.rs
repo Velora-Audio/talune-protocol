@@ -3,7 +3,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 pub const PROTOCOL_MAJOR: u16 = 1;
-pub const PROTOCOL_MINOR: u16 = 16;
+pub const PROTOCOL_MINOR: u16 = 17;
 pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -471,8 +471,9 @@ pub mod quality_tiers {
     pub const LOSSY: &str = "lossy";
     pub const LOSSLESS: &str = "lossless";
     pub const HI_RES: &str = "hi_res";
+    pub const HI_RES_192: &str = "hi_res_192";
 
-    pub const ALL: &[&str] = &[LOSSY, LOSSLESS, HI_RES];
+    pub const ALL: &[&str] = &[LOSSY, LOSSLESS, HI_RES, HI_RES_192];
 }
 
 pub mod repeat_modes {
@@ -959,6 +960,8 @@ pub mod payloads {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub quality: Option<Quality>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub quality_tier: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         pub subtype: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub release_date: Option<String>,
@@ -994,6 +997,7 @@ pub mod payloads {
                 explicit: None,
                 available: None,
                 quality: None,
+                quality_tier: None,
                 subtype: None,
                 release_date: None,
                 item_count: None,
@@ -1322,11 +1326,17 @@ pub mod payloads {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub album: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub artist_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub album_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         pub image_id: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub duration_ms: Option<u64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub images: Option<ImageTemplate>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub qualities: Vec<String>,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1396,12 +1406,23 @@ pub mod payloads {
         }
     }
 
+    fn deserialize_explicit_pivot<'de, D>(deserializer: D) -> Result<Option<Option<i64>>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        Option::<i64>::deserialize(deserializer).map(Some)
+    }
+
     #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
     pub struct QueueShuffleParams {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub seed: Option<u32>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        pub pivot: Option<i64>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "deserialize_explicit_pivot"
+        )]
+        pub pivot: Option<Option<i64>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub scope: Option<QueueShuffleScope>,
     }

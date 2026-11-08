@@ -61,6 +61,23 @@ O badge precisa de bits e taxa da faixa servida.
   `bit_perfect`. Se expõe, nada muda no contrato. Se não, `status` ganha esses
   campos opcionais, iguais aos de `track.started`.
 
+### 1.5 Shuffle sem pivô, tier 24/192 e tier de catálogo
+
+- `queue.shuffle.params.pivot` aceita `null` explícito, distinto de ausente.
+  Ausente: a faixa atual ancora quando há reprodução. `null`: sem âncora; a
+  primeira faixa da ordem varia com a seed. Fixture
+  `requests/queue.shuffle.no-pivot.json`. É o caminho de "tocar embaralhado"
+  enquanto `play.shuffle` (§1.2) não existe.
+- `quality_tier` ganha o valor `hi_res_192` (24 bits e taxa de 176,4 kHz ou
+  mais), nos enums de `status` e `track.started`. `hi_res` continua para os
+  demais formatos acima de 16 bits ou 48 kHz. O cliente compara com
+  `quality_tiers`, nunca deriva do rótulo.
+- `quality_label` de tier `lossy` é `AAC 320 kbps` (HIGH) ou `AAC 96 kbps`
+  (LOW). FLAC mantém o rótulo de formato.
+- `CatalogItem.quality_tier?` (`lossy`, `lossless`, `hi_res`) deriva de
+  `quality` no core. A API não informa taxa de amostragem no item; `hi_res_192`
+  só aparece no tier da faixa em reprodução.
+
 ### 1.4 Fixtures e versão
 
 Fixtures novas e atualizadas para `track`, `play` (`shuffle`) e `status`

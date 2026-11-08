@@ -641,7 +641,7 @@ impl FakeDaemon {
         method: &str,
         id: u64,
         seed: Option<u32>,
-        pivot: Option<i64>,
+        pivot: Option<Option<i64>>,
     ) -> Vec<Message> {
         let seed = seed.unwrap_or_else(|| {
             let seed = self.next_seed;
@@ -652,24 +652,34 @@ impl FakeDaemon {
             self.original = self.queue.clone();
         }
         let base = self.original.clone();
-        let pivot_index = pivot
-            .and_then(|pivot| base.iter().position(|track| *track == pivot))
-            .unwrap_or(0);
-        let mut head = Vec::new();
-        let mut rest = Vec::new();
-        for (index, track) in base.iter().enumerate() {
-            if index == pivot_index {
-                head.push(*track);
-            } else {
-                rest.push(*track);
+        let tracks = if pivot == Some(None) {
+            let mut all = base.clone();
+            if !all.is_empty() {
+                let offset = seed as usize % all.len();
+                all.rotate_left(offset);
             }
-        }
-        if !rest.is_empty() {
-            let offset = seed as usize % rest.len();
-            rest.rotate_left(offset);
-        }
-        let mut tracks = head;
-        tracks.extend(rest);
+            all
+        } else {
+            let pivot_index = pivot
+                .flatten()
+                .and_then(|pivot| base.iter().position(|track| *track == pivot))
+                .unwrap_or(0);
+            let mut head = Vec::new();
+            let mut rest = Vec::new();
+            for (index, track) in base.iter().enumerate() {
+                if index == pivot_index {
+                    head.push(*track);
+                } else {
+                    rest.push(*track);
+                }
+            }
+            if !rest.is_empty() {
+                let offset = seed as usize % rest.len();
+                rest.rotate_left(offset);
+            }
+            head.extend(rest);
+            head
+        };
         self.queue = tracks;
         self.original = base;
         self.index = 0;

@@ -2042,7 +2042,10 @@
           "maximum": 4294967295
         },
         "pivot": {
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "scope": {
           "$ref": "#/$defs/queueShuffleScope"
@@ -2157,6 +2160,18 @@
         "album": {
           "type": "string"
         },
+        "artist_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "album_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "image_id": {
           "type": [
             "string",
@@ -2179,6 +2194,12 @@
               "type": "null"
             }
           ]
+        },
+        "qualities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/quality"
+          }
         }
       },
       "additionalProperties": true
@@ -2570,7 +2591,8 @@
           "enum": [
             "lossy",
             "lossless",
-            "hi_res"
+            "hi_res",
+            "hi_res_192"
           ]
         },
         "quality_label": {
@@ -3069,7 +3091,8 @@
               "enum": [
                 "lossy",
                 "lossless",
-                "hi_res"
+                "hi_res",
+                "hi_res_192"
               ]
             },
             "quality_label": {
@@ -3590,6 +3613,19 @@
             {
               "type": "null"
             }
+          ]
+        },
+        "quality_tier": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "lossy",
+            "lossless",
+            "hi_res",
+            "hi_res_192",
+            null
           ]
         },
         "subtype": {
