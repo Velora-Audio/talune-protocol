@@ -132,6 +132,19 @@ const FIXTURES: &[&str] = &[
     include_str!("../fixtures/compat/v1_5/hello-server.json"),
     include_str!("../fixtures/compat/v1_6/hello-server.json"),
     include_str!("../fixtures/responses/catalog.home.editorial.json"),
+    include_str!("../fixtures/requests/image.get.json"),
+    include_str!("../fixtures/requests/image.get.ticket.json"),
+    include_str!("../fixtures/responses/image.get.json"),
+    include_str!("../fixtures/responses/image.get.ticket_expired.json"),
+    include_str!("../fixtures/requests/video.get.json"),
+    include_str!("../fixtures/responses/video.get.json"),
+    include_str!("../fixtures/responses/video.get.not_found.json"),
+    include_str!("../fixtures/requests/settings.get.cover_quality.json"),
+    include_str!("../fixtures/responses/settings.get.cover_quality.json"),
+    include_str!("../fixtures/requests/settings.set.cover_animated.json"),
+    include_str!("../fixtures/responses/settings.set.cover_animated.json"),
+    include_str!("../fixtures/responses/settings.set.cover_quality.invalid.json"),
+    include_str!("../fixtures/responses/catalog.album.video_cover.json"),
 ];
 
 fn event(fixture: &str) -> Event {
@@ -249,7 +262,10 @@ fn hello_capabilities_are_stable() {
             "auth.external",
             "catalog.browse",
             "catalog.guest",
-            "catalog.feeds"
+            "catalog.feeds",
+            "images",
+            "videos",
+            "settings"
         ])
     );
 }
@@ -744,14 +760,14 @@ fn volume_set_response_is_a_success() {
 }
 
 #[test]
-fn protocol_version_is_1_16() {
+fn protocol_version_is_1_18() {
     assert_eq!(ProtocolVersion::CURRENT.major, 1);
-    assert_eq!(ProtocolVersion::CURRENT.minor, 17);
+    assert_eq!(ProtocolVersion::CURRENT.minor, 18);
 }
 
 #[test]
 fn method_and_event_lists_are_stable() {
-    assert_eq!(methods::ALL.len(), 41);
+    assert_eq!(methods::ALL.len(), 43);
     assert_eq!(events::ALL.len(), 12);
 }
 

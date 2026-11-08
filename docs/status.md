@@ -4,6 +4,14 @@ Data: 2026-11-08.
 
 ## Feito
 
+- Protocolo v1.18 (`PROTOCOL_MINOR` = 18, crate 0.16.0), aditivo, bump MINOR
+  aprovado pelo dono em 2026-11-08. `image.get` (capability `images`) e
+  `video.get` (capability `videos`) entregam bytes de capa e de capa animada
+  por id opaco; `CatalogItem.video_cover_id?`; `settings.get` e `settings.set`
+  (capability `settings`) valem para `cover.quality` e `cover.animated`;
+  schema, fixtures, `FakeDaemon` e testes (`tests/image_get.rs`,
+  `tests/video_get.rs`). Tag `v1.18.0` só o dono cria. Spec em
+  `docs/specs/2026-11-08-v1-18-image-get.md`.
 - Protocolo v1.17 (`PROTOCOL_MINOR` = 17, crate 0.15.0), aditivo. `queue.shuffle`
   aceita `pivot: null` explícito (sem âncora); `quality_tiers::HI_RES_192`
   (`hi_res_192`) para 24 bits e 176,4 kHz ou mais; `CatalogItem.quality_tier?`;

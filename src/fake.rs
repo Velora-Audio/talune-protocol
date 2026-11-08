@@ -3,14 +3,15 @@ use serde_json::{json, Value};
 use crate::payloads::{
     AudioFormat, AuthChallenge, AuthChanged, AuthCompleteParams, AuthLoginParams, AuthState,
     CatalogDetailParams, CatalogHomeParams, CatalogMoreParams, DeviceInfo, FinishedTrack,
-    LibraryQueryParams, LibraryQueryResult, PlaybackState, Quality, QueueShuffleParams,
-    QueueShuffleResult, QueueSnapshot, QueueSource, QueueUnshuffleResult, RepeatSetParams,
-    StatusSnapshot, TrackStarted, UserProfile,
+    ImageGetParams, ImageGetResult, LibraryQueryParams, LibraryQueryResult, PlaybackState, Quality,
+    QueueShuffleParams, QueueShuffleResult, QueueSnapshot, QueueSource, QueueUnshuffleResult,
+    RepeatSetParams, SettingsGetParams, SettingsSetParams, SettingsValue, StatusSnapshot,
+    TrackStarted, UserProfile, VideoGetParams, VideoGetResult,
 };
 use crate::{
-    auth_flows, auth_states, capabilities, catalog_limits, error_codes, events, library_limits,
-    methods, playback_states, quality_tiers, queue_scope_kinds, repeat_modes, Event, Hello,
-    Message, Peer, ProtocolError, Request, Response,
+    auth_flows, auth_states, capabilities, catalog_limits, cover_settings, error_codes, events,
+    image_limits, library_limits, methods, playback_states, quality_tiers, queue_scope_kinds,
+    repeat_modes, video_limits, Event, Hello, Message, Peer, ProtocolError, Request, Response,
 };
 
 mod catalog;
@@ -30,6 +31,8 @@ pub struct FakeDaemon {
     logged_in: bool,
     pending_login: Option<AuthChallenge>,
     logins_started: u32,
+    cover_quality: String,
+    cover_animated: bool,
 }
 
 impl Default for FakeDaemon {
@@ -83,6 +86,8 @@ impl FakeDaemon {
             logged_in: false,
             pending_login: None,
             logins_started: 0,
+            cover_quality: cover_settings::DEFAULT_QUALITY.into(),
+            cover_animated: cover_settings::DEFAULT_ANIMATED,
         }
     }
 
@@ -191,6 +196,10 @@ impl FakeDaemon {
                 self.catalog_detail(&method, id, request.params)
             }
             methods::CATALOG_MORE => self.catalog_more(id, request.params),
+            methods::IMAGE_GET => image_get(id, request.params),
+            methods::VIDEO_GET => video_get(id, request.params),
+            methods::SETTINGS_GET => self.settings_get(id, request.params),
+            methods::SETTINGS_SET => self.settings_set(id, request.params),
             _ => vec![error(
                 &method,
                 id,
@@ -198,6 +207,60 @@ impl FakeDaemon {
                 "método não suportado",
             )],
         }
+    }
+
+    fn cover_setting(&self, key: &str) -> Option<Value> {
+        match key {
+            cover_settings::KEY_QUALITY => Some(json!(self.cover_quality)),
+            cover_settings::KEY_ANIMATED => Some(json!(self.cover_animated)),
+            _ => None,
+        }
+    }
+
+    fn settings_get(&self, id: u64, params: Value) -> Vec<Message> {
+        let Ok(params) = serde_json::from_value::<SettingsGetParams>(params) else {
+            return vec![invalid_params(methods::SETTINGS_GET, id)];
+        };
+        let Some(value) = self.cover_setting(&params.key) else {
+            return vec![unsupported(methods::SETTINGS_GET, id)];
+        };
+        vec![ok(
+            methods::SETTINGS_GET,
+            id,
+            to_value(&SettingsValue {
+                key: params.key,
+                value,
+            }),
+        )]
+    }
+
+    fn settings_set(&mut self, id: u64, params: Value) -> Vec<Message> {
+        let Ok(params) = serde_json::from_value::<SettingsSetParams>(params) else {
+            return vec![invalid_params(methods::SETTINGS_SET, id)];
+        };
+        match (params.key.as_str(), &params.value) {
+            (cover_settings::KEY_QUALITY, Value::String(quality))
+                if cover_settings::is_quality(quality) =>
+            {
+                self.cover_quality = quality.clone();
+            }
+            (cover_settings::KEY_ANIMATED, Value::Bool(enabled)) => {
+                self.cover_animated = *enabled;
+            }
+            (key, _) if cover_settings::is_key(key) => {
+                return vec![invalid_params(methods::SETTINGS_SET, id)];
+            }
+            _ => return vec![unsupported(methods::SETTINGS_SET, id)],
+        }
+        let value = self.cover_setting(&params.key).unwrap_or(Value::Null);
+        vec![ok(
+            methods::SETTINGS_SET,
+            id,
+            to_value(&SettingsValue {
+                key: params.key,
+                value,
+            }),
+        )]
     }
 
     pub fn complete_login(&mut self) -> Vec<Message> {
@@ -846,6 +909,56 @@ fn parse_tracks(params: &Value) -> Option<Vec<i64>> {
         .iter()
         .map(Value::as_i64)
         .collect()
+}
+
+const FIXTURE_PIXEL_PNG: &str =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+const FIXTURE_MP4_HEADER: &str = "AAAAGGZ0eXBpc29tAAAAAGlzb21tcDQx";
+
+fn image_get(id: u64, params: Value) -> Vec<Message> {
+    let Ok(params) = serde_json::from_value::<ImageGetParams>(params) else {
+        return vec![invalid_params(methods::IMAGE_GET, id)];
+    };
+    let known =
+        image_limits::is_ticket(&params.image_id) || image_limits::is_template_id(&params.image_id);
+    if !known || !image_limits::is_size(params.size()) {
+        return vec![invalid_params(methods::IMAGE_GET, id)];
+    }
+    vec![ok(
+        methods::IMAGE_GET,
+        id,
+        to_value(&ImageGetResult {
+            mime: "image/png".into(),
+            data_base64: FIXTURE_PIXEL_PNG.into(),
+        }),
+    )]
+}
+
+fn video_get(id: u64, params: Value) -> Vec<Message> {
+    let Ok(params) = serde_json::from_value::<VideoGetParams>(params) else {
+        return vec![invalid_params(methods::VIDEO_GET, id)];
+    };
+    if !video_limits::is_video_id(&params.video_id) {
+        return vec![invalid_params(methods::VIDEO_GET, id)];
+    }
+    vec![ok(
+        methods::VIDEO_GET,
+        id,
+        to_value(&VideoGetResult {
+            mime: "video/mp4".into(),
+            data_base64: FIXTURE_MP4_HEADER.into(),
+        }),
+    )]
+}
+
+fn unsupported(method: &str, id: u64) -> Message {
+    error(
+        method,
+        id,
+        error_codes::UNSUPPORTED_METHOD,
+        "método não suportado",
+    )
 }
 
 fn ok(method: &str, id: u64, result: Value) -> Message {

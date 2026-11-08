@@ -3,7 +3,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 pub const PROTOCOL_MAJOR: u16 = 1;
-pub const PROTOCOL_MINOR: u16 = 17;
+pub const PROTOCOL_MINOR: u16 = 18;
 pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -283,6 +283,9 @@ pub mod capabilities {
     pub const CATALOG_BROWSE: &str = "catalog.browse";
     pub const CATALOG_GUEST: &str = "catalog.guest";
     pub const CATALOG_FEEDS: &str = "catalog.feeds";
+    pub const IMAGES: &str = "images";
+    pub const VIDEOS: &str = "videos";
+    pub const SETTINGS: &str = "settings";
 
     pub const ALL: &[&str] = &[
         PLAYBACK,
@@ -296,6 +299,9 @@ pub mod capabilities {
         CATALOG_BROWSE,
         CATALOG_GUEST,
         CATALOG_FEEDS,
+        IMAGES,
+        VIDEOS,
+        SETTINGS,
     ];
 }
 
@@ -341,6 +347,8 @@ pub mod methods {
     pub const CATALOG_ALBUM: &str = "catalog.album";
     pub const CATALOG_PLAYLIST: &str = "catalog.playlist";
     pub const CATALOG_MORE: &str = "catalog.more";
+    pub const IMAGE_GET: &str = "image.get";
+    pub const VIDEO_GET: &str = "video.get";
 
     pub const ALL: &[&str] = &[
         PING,
@@ -384,6 +392,8 @@ pub mod methods {
         CATALOG_ALBUM,
         CATALOG_PLAYLIST,
         CATALOG_MORE,
+        IMAGE_GET,
+        VIDEO_GET,
     ];
 }
 
@@ -508,6 +518,71 @@ pub mod catalog_limits {
     pub const DEFAULT: u32 = 20;
     pub const DEFAULT_MORE: u32 = 50;
     pub const MAX_CURSOR_LEN: usize = 2048;
+}
+
+pub mod image_limits {
+    pub const SIZES: &[u32] = &[80, 160, 320, 480, 640, 750, 1080, 1280];
+    pub const DEFAULT_SIZE: u32 = 320;
+    pub const MAX_BYTES: usize = 3 * 1024 * 1024;
+    pub const MAX_ID_LEN: usize = 256;
+    pub const TICKET_PREFIX: &str = "t:";
+    pub const TICKET_HEX_LEN: usize = 32;
+
+    pub fn is_size(value: u32) -> bool {
+        SIZES.contains(&value)
+    }
+
+    pub fn is_ticket(image_id: &str) -> bool {
+        image_id.strip_prefix(TICKET_PREFIX).is_some_and(|rest| {
+            rest.len() == TICKET_HEX_LEN
+                && rest
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        })
+    }
+
+    pub fn is_template_id(image_id: &str) -> bool {
+        !image_id.is_empty()
+            && image_id.len() <= MAX_ID_LEN
+            && image_id.split('/').all(|segment| {
+                !segment.is_empty() && segment.bytes().all(|byte| byte.is_ascii_alphanumeric())
+            })
+    }
+}
+
+pub mod video_limits {
+    pub const SIZES: &[u32] = &[80, 160, 320, 640, 750, 1280];
+    pub const MAX_BYTES: usize = 4 * 1024 * 1024;
+
+    pub fn is_size(value: u32) -> bool {
+        SIZES.contains(&value)
+    }
+
+    pub fn is_video_id(video_id: &str) -> bool {
+        super::image_limits::is_template_id(video_id)
+    }
+}
+
+pub mod cover_settings {
+    pub const KEY_QUALITY: &str = "cover.quality";
+    pub const KEY_ANIMATED: &str = "cover.animated";
+
+    pub const ECONOMY: &str = "economy";
+    pub const STANDARD: &str = "standard";
+    pub const HIGH: &str = "high";
+    pub const MAXIMUM: &str = "maximum";
+
+    pub const QUALITIES: &[&str] = &[ECONOMY, STANDARD, HIGH, MAXIMUM];
+    pub const DEFAULT_QUALITY: &str = STANDARD;
+    pub const DEFAULT_ANIMATED: bool = true;
+
+    pub fn is_key(key: &str) -> bool {
+        key == KEY_QUALITY || key == KEY_ANIMATED
+    }
+
+    pub fn is_quality(value: &str) -> bool {
+        QUALITIES.contains(&value)
+    }
 }
 
 pub mod catalog_feeds {
@@ -676,6 +751,7 @@ pub mod audiences {
 
 pub mod payloads {
     use serde::{Deserialize, Serialize};
+    use serde_json::Value;
 
     #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
     pub struct AudioFormat {
@@ -979,6 +1055,8 @@ pub mod payloads {
         pub followers: Option<u64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub description: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub video_cover_id: Option<String>,
     }
 
     impl CatalogItem {
@@ -1007,6 +1085,7 @@ pub mod payloads {
                 album_id: None,
                 followers: None,
                 description: None,
+                video_cover_id: None,
             }
         }
 
@@ -1108,6 +1187,53 @@ pub mod payloads {
     pub struct LibraryQueryResult {
         pub items: Vec<CatalogItem>,
         pub total: u64,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct ImageGetParams {
+        pub image_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub size: Option<u32>,
+    }
+
+    impl ImageGetParams {
+        pub fn size(&self) -> u32 {
+            self.size.unwrap_or(crate::image_limits::DEFAULT_SIZE)
+        }
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct ImageGetResult {
+        pub mime: String,
+        pub data_base64: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct VideoGetParams {
+        pub video_id: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct VideoGetResult {
+        pub mime: String,
+        pub data_base64: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct SettingsGetParams {
+        pub key: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct SettingsSetParams {
+        pub key: String,
+        pub value: Value,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct SettingsValue {
+        pub key: String,
+        pub value: Value,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

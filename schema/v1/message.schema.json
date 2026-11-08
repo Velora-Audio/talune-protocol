@@ -102,7 +102,9 @@
         "catalog.artist",
         "catalog.album",
         "catalog.playlist",
-        "catalog.more"
+        "catalog.more",
+        "image.get",
+        "video.get"
       ],
       "description": "Método declarado nos ramos de request e response do schema. Método fora desta lista não tem ramo e é inválido."
     },
@@ -821,6 +823,38 @@
             "properties": {
               "params": {
                 "$ref": "#/$defs/catalogMoreParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "image.get"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/imageGetParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "video.get"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/videoGetParams"
               }
             }
           }
@@ -1692,6 +1726,44 @@
             "properties": {
               "result": {
                 "$ref": "#/$defs/catalogPage"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "image.get"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "$ref": "#/$defs/imageGetResult"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "video.get"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "$ref": "#/$defs/videoGetResult"
               }
             }
           }
@@ -3611,6 +3683,15 @@
             "pattern": "://"
           }
         },
+        "video_cover_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9]+(/[A-Za-z0-9]+)*$",
+          "description": "UUID de molde da capa animada do álbum; os bytes saem por video.get."
+        },
         "duration_ms": {
           "type": [
             "integer",
@@ -3989,6 +4070,87 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+        }
+      },
+      "additionalProperties": true
+    },
+    "imageGetParams": {
+      "type": "object",
+      "required": [
+        "image_id"
+      ],
+      "properties": {
+        "image_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "UUID de molde ([A-Za-z0-9/]) ou ticket opaco t:<32 hex> emitido pelo core em CatalogItem.image_id."
+        },
+        "size": {
+          "type": "integer",
+          "enum": [
+            80,
+            160,
+            320,
+            480,
+            640,
+            750,
+            1080,
+            1280
+          ],
+          "description": "Lado nominal em pixels; ausente vale 320. Ticket ignora o valor, a URL é fixa."
+        }
+      },
+      "additionalProperties": true
+    },
+    "videoGetParams": {
+      "type": "object",
+      "required": [
+        "video_id"
+      ],
+      "properties": {
+        "video_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9]+(/[A-Za-z0-9]+)*$",
+          "description": "UUID de molde emitido pelo core em CatalogItem.video_cover_id. O tamanho do clipe vem da preferência cover.quality, nunca do cliente."
+        }
+      },
+      "additionalProperties": true
+    },
+    "videoGetResult": {
+      "type": "object",
+      "required": [
+        "mime",
+        "data_base64"
+      ],
+      "properties": {
+        "mime": {
+          "type": "string",
+          "const": "video/mp4"
+        },
+        "data_base64": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "imageGetResult": {
+      "type": "object",
+      "required": [
+        "mime",
+        "data_base64"
+      ],
+      "properties": {
+        "mime": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data_base64": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "additionalProperties": true

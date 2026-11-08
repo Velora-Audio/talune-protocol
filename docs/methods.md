@@ -45,6 +45,8 @@
 | `catalog.home` | `feed`, `limit`, `country`, `locale`, `seed`, todos opcionais | `CatalogPage` sem `item` (v1.6); `feed?` desde v1.15 (`for_you` padrão, `editorial`, `uploads`) |
 | `catalog.artist`, `catalog.album`, `catalog.playlist` | `id`, `limit`, `country`, `locale` | `CatalogPage` com `item` (v1.6) |
 | `catalog.more` | `cursor`, `limit` | `CatalogPage` com uma seção (v1.6) |
+| `image.get` | `image_id`, `size?` | `{ mime, data_base64 }` (v1.18; capability `images`) |
+| `video.get` | `video_id` | `{ mime: "video/mp4", data_base64 }` (v1.18; capability `videos`; tamanho do clipe vem de `cover.quality`) |
 
 `volume.set` e `previous` entraram no wire na v1.4. `previous` foi implementado
 no engine Windows, hoje arquivado, na v1.8: volta uma faixa na fila e reinicia a
@@ -197,10 +199,11 @@ volta no feed padrão. `limit` continua sendo limite por SEÇÃO. Entram também
 `section_layouts::COMPACT` (`compact`) e `section_kinds::RECENTLY_PLAYED`
 (`recently_played`), usados pelo normalizador do core.
 
-`settings.get` e `settings.set` têm request válido no schema, mas o engine
-ainda responde `unsupported_method`; os fixtures de response provam o erro
-tipado, não um resultado inventado. O mesmo vale para `auth.status` enquanto o
-engine não implementar a leitura de sessão.
+`settings.get` e `settings.set` valem na v1.18 só para `cover.quality`
+(`economy`, `standard`, `high`, `maximum`) e `cover.animated` (bool), com
+`{ key, value }` na resposta e `invalid_request` para valor fora do conjunto.
+Qualquer outra chave segue `unsupported_method`; os fixtures `settings.get.json`
+e `settings.set.json` provam o erro tipado, não um resultado inventado.
 
 ## Correlação de resposta
 
