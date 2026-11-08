@@ -3,7 +3,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 pub const PROTOCOL_MAJOR: u16 = 1;
-pub const PROTOCOL_MINOR: u16 = 15;
+pub const PROTOCOL_MINOR: u16 = 16;
 pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,6 +40,10 @@ pub struct Hello {
     pub client: Option<Peer>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub capabilities: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qualities: Option<Vec<payloads::QualityOption>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat_modes: Option<Vec<String>>,
 }
 
 impl Hello {
@@ -49,6 +53,8 @@ impl Hello {
             server: Some(peer),
             client: None,
             capabilities,
+            qualities: Some(Self::default_qualities()),
+            repeat_modes: Some(Self::default_repeat_modes()),
         }
     }
 
@@ -58,7 +64,38 @@ impl Hello {
             server: None,
             client: Some(peer),
             capabilities: Vec::new(),
+            qualities: None,
+            repeat_modes: None,
         }
+    }
+
+    pub fn default_qualities() -> Vec<payloads::QualityOption> {
+        vec![
+            payloads::QualityOption {
+                id: payloads::Quality::Low.as_str().to_owned(),
+                tier: quality_tiers::LOSSY.to_owned(),
+            },
+            payloads::QualityOption {
+                id: payloads::Quality::High.as_str().to_owned(),
+                tier: quality_tiers::LOSSY.to_owned(),
+            },
+            payloads::QualityOption {
+                id: payloads::Quality::Lossless.as_str().to_owned(),
+                tier: quality_tiers::LOSSLESS.to_owned(),
+            },
+            payloads::QualityOption {
+                id: payloads::Quality::HiResLossless.as_str().to_owned(),
+                tier: quality_tiers::HI_RES.to_owned(),
+            },
+        ]
+    }
+
+    pub fn default_repeat_modes() -> Vec<String> {
+        vec![
+            repeat_modes::OFF.to_owned(),
+            repeat_modes::ALL.to_owned(),
+            repeat_modes::ONE.to_owned(),
+        ]
     }
 
     pub fn accepts(&self, other: &Hello) -> bool {
@@ -284,6 +321,7 @@ pub mod methods {
     pub const DEVICE_SELECT: &str = "device.select";
     pub const EXCLUSIVE_SET: &str = "exclusive.set";
     pub const VOLUME_SET: &str = "volume.set";
+    pub const MUTE_SET: &str = "mute.set";
     pub const REPEAT_SET: &str = "repeat.set";
     pub const QUALITY_SET: &str = "quality.set";
     pub const CACHE_STATS: &str = "cache.stats";
@@ -326,6 +364,7 @@ pub mod methods {
         DEVICE_SELECT,
         EXCLUSIVE_SET,
         VOLUME_SET,
+        MUTE_SET,
         REPEAT_SET,
         QUALITY_SET,
         CACHE_STATS,
@@ -646,6 +685,12 @@ pub mod payloads {
     }
 
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct QualityOption {
+        pub id: String,
+        pub tier: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
     #[serde(from = "String", into = "String")]
     pub enum Quality {
         Low,
@@ -673,9 +718,7 @@ pub mod payloads {
                 "LOW" => Some(Self::Low),
                 "HIGH" => Some(Self::High),
                 "LOSSLESS" => Some(Self::Lossless),
-                "HI_RES" | "HI_RES_LOSSLESS" | "HIRES_LOSSLESS" | "HIRES" | "MAX" | "MQA" => {
-                    Some(Self::HiResLossless)
-                }
+                "HI_RES" | "HI_RES_LOSSLESS" => Some(Self::HiResLossless),
                 _ => None,
             }
         }
@@ -1235,7 +1278,7 @@ pub mod payloads {
         pub item_id: Option<String>,
     }
 
-    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct PlaybackState {
         pub status: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1248,6 +1291,10 @@ pub mod payloads {
         pub repeat: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub source: Option<QueueSource>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub volume: Option<f32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub muted: Option<bool>,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1395,6 +1442,8 @@ pub mod payloads {
     pub struct PlayParams {
         pub tracks: Vec<i64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub index: Option<usize>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         pub quality: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub device: Option<String>,
@@ -1428,6 +1477,11 @@ pub mod payloads {
         pub volume: f32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub force: Option<bool>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct MuteSetParams {
+        pub muted: bool,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1538,6 +1592,14 @@ pub mod payloads {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub quality_label: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub quality_requested: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub muted: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub volume_locked: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub volume_lock_reason: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         pub volume_forced: Option<bool>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub output: Option<NegotiatedFormat>,
@@ -1644,6 +1706,14 @@ mod quality_tests {
             serde_json::to_string(&Quality::HiResLossless).unwrap(),
             "\"HI_RES_LOSSLESS\""
         );
+    }
+
+    #[test]
+    fn rejects_mqa_and_unstandardized_aliases() {
+        assert_eq!(Quality::parse("MQA"), None);
+        assert_eq!(Quality::parse("HIRES"), None);
+        assert_eq!(Quality::parse("HIRES_LOSSLESS"), None);
+        assert_eq!(Quality::parse("MAX"), None);
     }
 }
 

@@ -11,6 +11,16 @@ do crate aparece em cada entrada. Regra no ADR 0003 da raiz.
 
 ### Added
 
+- Protocolo v1.16 (`PROTOCOL_MINOR` = 16, crate 0.14.0), aditivo.
+  - Mute: método `mute.set` (`MuteSetParams { muted: bool }`), resposta `StatusSnapshot`, campos `status.muted?` e `playback.state.muted?`.
+  - Qualidade: `status.quality_requested?` com a preferência do usuário (`LOW`, `HIGH`, `LOSSLESS`, `HI_RES_LOSSLESS`); `hello.qualities?` com `[{ "id": "LOW", "tier": "lossy" }, ...]`.
+  - Parse de qualidade: reversão de `b62fc15`; `MQA` e outros aliases não padronizados são rejeitados no contrato.
+  - Play com índice: `PlayParams.index?` para início direto na faixa N; validação de intervalo (`invalid_request` fora do limite).
+  - Trava de volume: `status.volume_locked?` e `status.volume_lock_reason?` (`exclusive`, `forced`).
+  - Volume no evento: `playback.state.volume?`.
+  - Repeat no handshake: `hello.repeat_modes?` (`["Off", "All", "One"]`).
+  - Tag `v1.16.0` só o dono cria. Spec em `docs/specs/2026-11-08-v1-16-player-gaps.md`.
+
 - Protocolo v1.15 (`PROTOCOL_MINOR` = 15, crate 0.13.0), aditivo. `catalog.home`
   ganha `feed?` (`for_you` quando ausente, `editorial`, `uploads`), código
   extensível: valor desconhecido é preservado no parse e o core responde

@@ -4,7 +4,7 @@
 
 | Tipo | Direção | Campos |
 | --- | --- | --- |
-| `hello` | servidor para cliente | `protocol`, `server`, `capabilities` |
+| `hello` | servidor para cliente | `protocol`, `server`, `capabilities`, `qualities?` (v1.16), `repeat_modes?` (v1.16) |
 | `hello` | cliente para servidor | `protocol`, `client` |
 
 ## Comandos
@@ -12,12 +12,12 @@
 | Método | Params | Resultado |
 | --- | --- | --- |
 | `ping` | — | `pong` |
-| `status` | — | snapshot do player; `device_id`, `mode` e `fallback_reason` opcionais (v1.1), `buffering` opcional (v1.3), `seq` opcional (v1.4), `source`, `quality_tier`, `quality_label` e `volume_forced` opcionais (v1.11), `repeat` maiúsculo (`Off`, `All`, `One`, v1.13), `output?`, `converted?` e `fallback?` (v1.13) |
+| `status` | — | snapshot do player; `device_id`, `mode` e `fallback_reason` opcionais (v1.1), `buffering` opcional (v1.3), `seq` opcional (v1.4), `source`, `quality_tier`, `quality_label` e `volume_forced` opcionais (v1.11), `repeat` maiúsculo (`Off`, `All`, `One`, v1.13), `output?`, `converted?` e `fallback?` (v1.13), `muted?`, `quality_requested?`, `volume_locked?`, `volume_lock_reason?` (v1.16) |
 | `search` | `query`, `limit`, `scope`, `types`, `sort`, `reverse`, `filters` (v1.9) | `SearchResults` |
 | `suggest` | `query`, `limit` | sugestões |
 | `track` | `id` | `TrackDetail` (v1.13: `id` mais `title?`, `artist?`, `album?`, `image_id?`, `duration_ms?`, `images?`) |
 | `lyrics` | `track_id` | texto e sincronizada |
-| `play` | `tracks`, `quality`, `device`, `autoplay`, `exclusive`, `start_seconds`, `max_seconds`, `source` opcional (v1.11) | ok |
+| `play` | `tracks`, `index` opcional (v1.16), `quality`, `device`, `autoplay`, `exclusive`, `start_seconds`, `max_seconds`, `source` opcional (v1.11) | ok |
 | `pause`, `resume`, `stop` | — | ok |
 | `seek` | `seconds` | ok |
 | `next`, `previous` | — | ok |
@@ -28,6 +28,7 @@
 | `device.select` | `device` | ok |
 | `exclusive.set` | `enabled` | ok |
 | `volume.set` | `volume` de 0 a 1; `force` opcional (v1.11) | ok |
+| `mute.set` | `muted` (bool, v1.16) | snapshot de `status` |
 | `repeat.set` | `mode` (`Off`, `All` ou `One`, v1.13) | ok; `playback.state` com `repeat` |
 | `quality.set` | `quality` (`LOW`, `HIGH`, `LOSSLESS`, `HI_RES_LOSSLESS`; `HI_RES` é alias, v1.12) | ok |
 | `cache.stats` | — | arquivos, bytes e idades |
@@ -227,7 +228,7 @@ engine não implementar a leitura de sessão.
 
 | Evento | Quando |
 | --- | --- |
-| `playback.state` | play, pause, resume, seek, stop, troca de faixa, rebuffer e fim; `buffering` opcional (v1.3); `position_ms` e `duration_ms` opcionais (v1.8); `source` opcional (v1.11); `repeat` opcional (v1.13, eco de `repeat.set`) |
+| `playback.state` | play, pause, resume, seek, stop, troca de faixa, rebuffer e fim; `buffering` opcional (v1.3); `position_ms` e `duration_ms` opcionais (v1.8); `source` opcional (v1.11); `repeat` opcional (v1.13, eco de `repeat.set`); `volume?` e `muted?` opcionais (v1.16) |
 | `track.started` | nova faixa com formato e device; `device_id` e `mode` opcionais (v1.1); `quality_tier` e `quality_label` opcionais (v1.11); metadados opcionais `title`, `artist`, `album`, `image_id`, `duration_ms` (v1.13, sem `images`); `output?`, `converted?` e `fallback?` (v1.13) |
 | `track.ended` | fim ou troca |
 | `position` | posição periódica |

@@ -83,6 +83,7 @@
         "device.select",
         "exclusive.set",
         "volume.set",
+        "mute.set",
         "repeat.set",
         "quality.set",
         "cache.stats",
@@ -130,6 +131,18 @@
             "type": "string"
           },
           "uniqueItems": true
+        },
+        "qualities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/qualityOption"
+          }
+        },
+        "repeat_modes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": true
@@ -408,6 +421,22 @@
             "properties": {
               "params": {
                 "$ref": "#/$defs/volumeSetParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "mute.set"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/muteSetParams"
               }
             }
           }
@@ -1004,6 +1033,25 @@
               "result": {
                 "type": "object",
                 "additionalProperties": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "mute.set"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "$ref": "#/$defs/statusSnapshot"
               }
             }
           }
@@ -1913,6 +1961,10 @@
           },
           "minItems": 1
         },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
         "quality": {
           "$ref": "#/$defs/quality"
         },
@@ -2172,6 +2224,34 @@
         "force": {
           "type": "boolean",
           "default": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "muteSetParams": {
+      "type": "object",
+      "required": [
+        "muted"
+      ],
+      "properties": {
+        "muted": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "qualityOption": {
+      "type": "object",
+      "required": [
+        "id",
+        "tier"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
         }
       },
       "additionalProperties": true
@@ -2495,6 +2575,21 @@
         },
         "quality_label": {
           "type": "string"
+        },
+        "quality_requested": {
+          "type": "string"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "volume_locked": {
+          "type": "boolean"
+        },
+        "volume_lock_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "volume_forced": {
           "type": "boolean"
@@ -3132,6 +3227,12 @@
         },
         "repeat": {
           "type": "string"
+        },
+        "volume": {
+          "type": "number"
+        },
+        "muted": {
+          "type": "boolean"
         }
       },
       "additionalProperties": true

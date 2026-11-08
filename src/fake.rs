@@ -63,6 +63,10 @@ impl FakeDaemon {
                 source: None,
                 quality_tier: None,
                 quality_label: None,
+                quality_requested: None,
+                muted: None,
+                volume_locked: None,
+                volume_lock_reason: None,
                 volume_forced: None,
                 output: None,
                 converted: None,
@@ -139,6 +143,7 @@ impl FakeDaemon {
             )],
             methods::DEVICE_SELECT | methods::EXCLUSIVE_SET => vec![ok(&method, id, json!({}))],
             methods::REPEAT_SET => self.repeat_set(&method, id, request.params),
+            methods::MUTE_SET => self.mute_set(id, request.params),
             methods::VOLUME_SET => {
                 let Some(volume) = request.params.get("volume").and_then(Value::as_f64) else {
                     return vec![invalid_params(&method, id)];
@@ -150,7 +155,19 @@ impl FakeDaemon {
                     .unwrap_or(false);
                 self.status.volume = volume.clamp(0.0, 1.0) as f32;
                 self.status.volume_forced = Some(forced);
-                vec![ok(&method, id, json!({}))]
+                let response = ok(&method, id, json!({}));
+                let state = PlaybackState {
+                    status: self.status.status.clone(),
+                    buffering: None,
+                    position_ms: None,
+                    duration_ms: None,
+                    repeat: None,
+                    source: self.source.clone(),
+                    volume: Some(self.status.volume),
+                    muted: self.status.muted,
+                };
+                let event = self.event(events::PLAYBACK_STATE, to_value(&state));
+                vec![response, event]
             }
             methods::QUALITY_SET => self.quality_set(id, request.params),
             methods::CACHE_STATS => vec![ok(
@@ -451,16 +468,52 @@ impl FakeDaemon {
                 "fila vazia",
             )];
         }
+        let index = params
+            .get("index")
+            .and_then(Value::as_u64)
+            .map(|value| value as usize)
+            .unwrap_or(0);
+        if index >= tracks.len() {
+            return vec![error(
+                methods::PLAY,
+                id,
+                error_codes::INVALID_REQUEST,
+                "index fora da fila",
+            )];
+        }
         self.queue = tracks;
         self.original = self.queue.clone();
-        self.index = 0;
+        self.index = index;
         self.seed = None;
         self.source = parse_source(&params);
         self.status.status = playback_states::PLAYING.into();
-        self.status.track_id = self.queue.first().copied();
+        self.status.track_id = self.queue.get(index).copied();
+        self.status.index = index;
         self.status.position_ms = 0;
         self.status.source = self.source.clone();
         self.transition(methods::PLAY, id)
+    }
+
+    fn mute_set(&mut self, id: u64, params: Value) -> Vec<Message> {
+        let Some(muted) = params.get("muted").and_then(Value::as_bool) else {
+            return vec![invalid_params(methods::MUTE_SET, id)];
+        };
+        self.status.muted = Some(muted);
+        let mut snapshot = self.status.clone();
+        snapshot.seq = Some(self.last_seq);
+        let response = ok(methods::MUTE_SET, id, to_value(&snapshot));
+        let state = PlaybackState {
+            status: self.status.status.clone(),
+            buffering: None,
+            position_ms: None,
+            duration_ms: None,
+            repeat: None,
+            source: self.source.clone(),
+            volume: None,
+            muted: Some(muted),
+        };
+        let event = self.event(events::PLAYBACK_STATE, to_value(&state));
+        vec![response, event]
     }
 
     fn quality_set(&mut self, id: u64, params: Value) -> Vec<Message> {
@@ -716,6 +769,8 @@ impl FakeDaemon {
             duration_ms: None,
             repeat: Some(self.status.repeat.clone()),
             source: self.source.clone(),
+            volume: None,
+            muted: self.status.muted,
         };
         let event = self.event(events::PLAYBACK_STATE, to_value(&state));
         vec![response, event]
@@ -730,6 +785,8 @@ impl FakeDaemon {
             duration_ms: None,
             repeat: None,
             source: self.source.clone(),
+            volume: None,
+            muted: self.status.muted,
         };
         let event = self.event(events::PLAYBACK_STATE, to_value(&state));
         vec![response, event]

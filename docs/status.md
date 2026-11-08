@@ -1,9 +1,15 @@
 # Status do Protocolo
 
-Data: 2026-11-06.
+Data: 2026-11-08.
 
 ## Feito
 
+- Protocolo v1.16 (`PROTOCOL_MINOR` = 16, crate 0.14.0), aditivo.
+  `mute.set` adicionado; `status` ganha `muted`, `quality_requested`,
+  `volume_locked` e `volume_lock_reason`; `playback.state` ganha `volume` e
+  `muted`; `play` ganha `index`; `hello` ganha `qualities` e `repeat_modes`;
+  reversão de `b62fc15` (`MQA` recusado). Tag `v1.16.0` só o dono cria. Spec em
+  `docs/specs/2026-11-08-v1-16-player-gaps.md`.
 - Protocolo v1.15 (`PROTOCOL_MINOR` = 15, crate 0.13.0), aditivo.
   `catalog.home` ganha `feed?` (`for_you` padrão, `editorial`, `uploads`),
   preservado sem normalização quando desconhecido — o core responde

@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 use talune_protocol::payloads::{
-    DeviceSelectParams, ExclusiveSetParams, PlayParams, QualitySetParams, QueueSetParams,
-    QueueShuffleParams, RepeatSetParams, SearchParams, SeekParams, VolumeSetParams,
+    DeviceSelectParams, ExclusiveSetParams, MuteSetParams, PlayParams, QualitySetParams,
+    QueueSetParams, QueueShuffleParams, RepeatSetParams, SearchParams, SeekParams, VolumeSetParams,
 };
 use talune_protocol::Message;
 
@@ -28,6 +28,7 @@ where
 fn play_params_round_trip() {
     let PlayParams {
         tracks,
+        index,
         quality,
         device,
         autoplay,
@@ -37,6 +38,7 @@ fn play_params_round_trip() {
         source,
     } = round_trip(include_str!("../fixtures/requests/play.json"));
     assert_eq!(tracks, [1]);
+    assert_eq!(index, Some(0));
     assert_eq!(quality.as_deref(), Some("LOSSLESS"));
     assert_eq!(device, None);
     assert_eq!(autoplay, Some(false));
@@ -80,6 +82,12 @@ fn volume_set_params_round_trip() {
         round_trip::<VolumeSetParams>(include_str!("../fixtures/requests/volume.set.json"));
     assert_eq!(volume.volume, 0.8);
     assert_eq!(volume.force, None);
+}
+
+#[test]
+fn mute_set_params_round_trip() {
+    let mute = round_trip::<MuteSetParams>(include_str!("../fixtures/requests/mute.set.json"));
+    assert!(mute.muted);
 }
 
 #[test]
