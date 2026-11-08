@@ -673,7 +673,9 @@ pub mod payloads {
                 "LOW" => Some(Self::Low),
                 "HIGH" => Some(Self::High),
                 "LOSSLESS" => Some(Self::Lossless),
-                "HI_RES" | "HI_RES_LOSSLESS" => Some(Self::HiResLossless),
+                "HI_RES" | "HI_RES_LOSSLESS" | "HIRES_LOSSLESS" | "HIRES" | "MAX" | "MQA" => {
+                    Some(Self::HiResLossless)
+                }
                 _ => None,
             }
         }
