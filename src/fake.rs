@@ -6,17 +6,19 @@ use crate::payloads::{
     CacheClearResult, CachePruneResult, CacheScopeParams, CacheStatsResult, CatalogCreditsParams,
     CatalogDetailParams, CatalogExploreParams, CatalogHomeParams, CatalogItem, CatalogMoreParams,
     CollectionFeedParams, CollectionFeedResult, CollectionPurchasesResult, CreditContributor,
-    CreditRole, DeviceInfo, FavoritesChangeParams, FavoritesChangeResult, FinishedTrack,
-    FolderCreateResult, FolderDeleteResult, FolderMoveParams, FolderMoveResult, FoldersListResult,
-    HistoryEntry, ImageGetParams, ImageGetResult, LibraryHistoryParams, LibraryHistoryResult,
-    LibraryQueryParams, LibraryQueryResult, LibraryRecentAlbumsParams, LibraryRecentAlbumsResult,
-    LibraryRecentsParams, LibraryRecentsRemoveParams, LibraryRecentsRemoveResult,
-    LibraryRecentsResult, LibrarySaveParams, LibrarySaveResult, PlaybackState,
-    PlaylistDeleteResult, PlaylistEditResult, PlaylistFolder, Quality, QueueShuffleParams,
-    QueueShuffleResult, QueueShuffleScope, QueueSnapshot, QueueSource, QueueUnshuffleResult,
-    RecentAlbumEntry, RecentsDay, RecentsEntry, RepeatSetParams, SaveLaterListParams,
-    SaveLaterPage, ScrobbleChallenge, ScrobbleCompleteParams, ScrobbleStatus, SettingsGetParams,
-    SettingsSetParams, SettingsValue, StatusSnapshot, SubscriptionInfo, TrackCredits, TrackStarted,
+    CreditRole, DeviceInfo, DownloadAddParams, DownloadAddResult, DownloadRemoveParams,
+    DownloadRemoveResult, DownloadsListResult, FavoritesChangeParams, FavoritesChangeResult,
+    FinishedTrack, FolderCreateResult, FolderDeleteResult, FolderMoveParams, FolderMoveResult,
+    FoldersListResult, HistoryEntry, ImageGetParams, ImageGetResult, LibraryHistoryParams,
+    LibraryHistoryResult, LibraryQueryParams, LibraryQueryResult, LibraryRecentAlbumsParams,
+    LibraryRecentAlbumsResult, LibraryRecentsParams, LibraryRecentsRemoveParams,
+    LibraryRecentsRemoveResult, LibraryRecentsResult, LibrarySaveParams, LibrarySaveResult,
+    PlaybackState, PlaylistDeleteResult, PlaylistEditResult, PlaylistFolder, Quality,
+    QueueShuffleParams, QueueShuffleResult, QueueShuffleScope, QueueSnapshot, QueueSource,
+    QueueUnshuffleResult, RecentAlbumEntry, RecentsDay, RecentsEntry, RepeatSetParams,
+    SaveLaterListParams, SaveLaterPage, ScrobbleChallenge, ScrobbleCompleteParams, ScrobbleStatus,
+    SettingsGetParams, SettingsSetParams, SettingsValue, StatusSnapshot, SubscriptionInfo,
+    TrackCredits, TrackStarted, UploadCreateResult, UploadDeleteResult, UploadsListResult,
     UserProfile, VideoGetParams, VideoGetResult,
 };
 use crate::{
@@ -349,6 +351,63 @@ impl FakeDaemon {
                     period: "6m".into(),
                 }),
             )],
+            methods::UPLOADS_LIST => vec![ok(
+                &method,
+                id,
+                to_value(&UploadsListResult {
+                    items: Vec::new(),
+                    next: None,
+                }),
+            )],
+            methods::UPLOADS_CREATE_RELEASE | methods::UPLOADS_CREATE_TRACK => vec![ok(
+                &method,
+                id,
+                to_value(&UploadCreateResult {
+                    id: "fake-upload".into(),
+                }),
+            )],
+            methods::UPLOADS_DELETE_TRACK | methods::UPLOADS_DELETE_RELEASE => vec![ok(
+                &method,
+                id,
+                to_value(&UploadDeleteResult {
+                    id: "fake-upload".into(),
+                    deleted: true,
+                }),
+            )],
+            methods::DOWNLOADS_LIST => vec![ok(
+                &method,
+                id,
+                to_value(&DownloadsListResult {
+                    items: Vec::new(),
+                    total: 0,
+                }),
+            )],
+            methods::DOWNLOADS_ADD => {
+                let track_id = serde_json::from_value::<DownloadAddParams>(request.params)
+                    .map(|params| params.track_id)
+                    .unwrap_or(0);
+                vec![ok(
+                    &method,
+                    id,
+                    to_value(&DownloadAddResult {
+                        track_id,
+                        state: "queued".into(),
+                    }),
+                )]
+            }
+            methods::DOWNLOADS_REMOVE => {
+                let track_id = serde_json::from_value::<DownloadRemoveParams>(request.params)
+                    .map(|params| params.track_id)
+                    .unwrap_or(0);
+                vec![ok(
+                    &method,
+                    id,
+                    to_value(&DownloadRemoveResult {
+                        track_id,
+                        removed: true,
+                    }),
+                )]
+            }
             methods::SETTINGS_GET => self.settings_get(id, request.params),
             methods::SETTINGS_SET => self.settings_set(id, request.params),
             _ => vec![error(

@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "uploads.deleteRelease",
+  "result": {
+    "id": "up-0001",
+    "deleted": true
+  }
+}

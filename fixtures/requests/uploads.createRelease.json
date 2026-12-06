@@ -1,0 +1,9 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "uploads.createRelease",
+  "params": {
+    "title": "Demo Caseira",
+    "artist_id": "1001"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "uploads.createTrack",
+  "params": {
+    "title": "Faixa Um",
+    "release_id": "up-0001",
+    "artist_id": "1001"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "downloads.add",
+  "params": {
+    "track_id": 3001,
+    "quality": "LOSSLESS"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "downloads.remove",
+  "params": {
+    "track_id": 3001
+  }
+}

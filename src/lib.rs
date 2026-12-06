@@ -3,7 +3,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 pub const PROTOCOL_MAJOR: u16 = 1;
-pub const PROTOCOL_MINOR: u16 = 26;
+pub const PROTOCOL_MINOR: u16 = 27;
 pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -397,6 +397,14 @@ pub mod methods {
     pub const ACCOUNT_ME: &str = "account.me";
     pub const ACTIVITY_TIMELINE: &str = "activity.timeline";
     pub const ACTIVITY_TOP_ARTISTS: &str = "activity.topArtists";
+    pub const UPLOADS_LIST: &str = "uploads.list";
+    pub const UPLOADS_CREATE_RELEASE: &str = "uploads.createRelease";
+    pub const UPLOADS_CREATE_TRACK: &str = "uploads.createTrack";
+    pub const UPLOADS_DELETE_TRACK: &str = "uploads.deleteTrack";
+    pub const UPLOADS_DELETE_RELEASE: &str = "uploads.deleteRelease";
+    pub const DOWNLOADS_LIST: &str = "downloads.list";
+    pub const DOWNLOADS_ADD: &str = "downloads.add";
+    pub const DOWNLOADS_REMOVE: &str = "downloads.remove";
 
     pub const ALL: &[&str] = &[
         PING,
@@ -478,6 +486,14 @@ pub mod methods {
         ACCOUNT_ME,
         ACTIVITY_TIMELINE,
         ACTIVITY_TOP_ARTISTS,
+        UPLOADS_LIST,
+        UPLOADS_CREATE_RELEASE,
+        UPLOADS_CREATE_TRACK,
+        UPLOADS_DELETE_TRACK,
+        UPLOADS_DELETE_RELEASE,
+        DOWNLOADS_LIST,
+        DOWNLOADS_ADD,
+        DOWNLOADS_REMOVE,
     ];
 }
 
@@ -2459,6 +2475,95 @@ pub mod payloads {
     pub struct ActivityTopArtistsResult {
         pub artists: Vec<CatalogItem>,
         pub period: String,
+    }
+
+    #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct UploadsListParams {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub cursor: Option<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct UploadRelease {
+        pub id: String,
+        pub title: String,
+        pub artist_name: String,
+        pub public: bool,
+        pub tracks: u32,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct UploadsListResult {
+        pub items: Vec<UploadRelease>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub next: Option<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct UploadCreateReleaseParams {
+        pub title: String,
+        pub artist_id: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct UploadCreateTrackParams {
+        pub title: String,
+        pub release_id: String,
+        pub artist_id: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct UploadCreateResult {
+        pub id: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct UploadDeleteParams {
+        pub id: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct UploadDeleteResult {
+        pub id: String,
+        pub deleted: bool,
+    }
+
+    #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct DownloadsListParams {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub limit: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub offset: Option<u32>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct DownloadsListResult {
+        pub items: Vec<CatalogItem>,
+        pub total: u64,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct DownloadAddParams {
+        pub track_id: i64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub quality: Option<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct DownloadAddResult {
+        pub track_id: i64,
+        pub state: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct DownloadRemoveParams {
+        pub track_id: i64,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct DownloadRemoveResult {
+        pub track_id: i64,
+        pub removed: bool,
     }
 }
 

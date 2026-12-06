@@ -1,0 +1,17 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "uploads.list",
+  "result": {
+    "items": [
+      {
+        "id": "up-0001",
+        "title": "Demo Caseira",
+        "artist_name": "Artista Alfa",
+        "public": false,
+        "tracks": 3
+      }
+    ],
+    "next": "opaque-002"
+  }
+}

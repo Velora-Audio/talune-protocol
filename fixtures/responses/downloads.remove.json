@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "downloads.remove",
+  "result": {
+    "track_id": 3001,
+    "removed": true
+  }
+}

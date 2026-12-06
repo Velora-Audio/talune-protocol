@@ -1,0 +1,8 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "uploads.createTrack",
+  "result": {
+    "id": "up-0002"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "downloads.list",
+  "params": {
+    "limit": 2,
+    "offset": 0
+  }
+}

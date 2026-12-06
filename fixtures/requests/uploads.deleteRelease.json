@@ -1,0 +1,8 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "uploads.deleteRelease",
+  "params": {
+    "id": "up-0001"
+  }
+}
