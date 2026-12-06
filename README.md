@@ -1,51 +1,45 @@
 # Talune Protocol
 
-> Repositório privado: https://github.com/Velora-Audio/talune-protocol
+> Crate consumida pelo [talune-app](https://github.com/Velora-Audio/talune-app) e pelas crates do core, fixada por tag.
 
-Contrato versionado entre o core, o áudio e o cliente Talune. Este repositório
-não contém regra de negócio, áudio ou UI.
-
-Crate `1.1.0`, wire `1.27` (`PROTOCOL_MAJOR = 1`, `PROTOCOL_MINOR = 27` em
-`src/lib.rs`). Métodos por domínio: `auth.*`, `catalog.*`, `collection.*`,
-`library.*`, `queue.*`, `playlist.*`, `favorites.*`, `folders.*`,
-`account.*`, `activity.*`, `uploads.*`, `downloads.*`, `scrobble.*`,
-`settings.*`, `devices.*`, além de eventos (`track.started`,
-`playback.state`, `queue.changed`, ...).
+Contrato versionado entre o core, o áudio e o app Talune. Sem regra de negócio,
+áudio ou UI.
 
 ## Conteúdo
 
 | Caminho | Papel |
 | --- | --- |
-| `src/lib.rs` | tipos Rust do envelope, versão, métodos, eventos e erros |
-| `schema/v1` | JSON Schema para clientes fora de Rust |
-| `fixtures` | mensagens de conformidade |
-| `docs` | semântica, versionamento e transportes |
+| `src/` | tipos Rust do envelope, métodos, eventos e erros |
+| `schema/v1/` | JSON Schema para clientes fora de Rust |
+| `fixtures/` | mensagens de conformidade |
+| `docs/` | semântica, versionamento e transportes |
 
 ## Modelo
 
-Toda mensagem é uma linha JSON UTF-8:
+Cada mensagem é uma linha JSON UTF-8:
 
 ```json
 {"type":"request","id":7,"method":"search","params":{"query":"bob dylan","limit":5}}
 ```
 
-Tipos:
-
-- `hello`: handshake e capabilities;
-- `request`: comando com `id` monotônico;
-- `response`: resultado ou erro, nunca os dois;
+- `hello`: handshake e capabilities.
+- `request`: comando com `id` crescente.
+- `response`: resultado ou erro, nunca os dois.
 - `event`: notificação do servidor.
 
 ## Compatibilidade
 
-- `major` igual é compatível.
+- Mesmo `major` é compatível.
 - `minor` só adiciona campo opcional, método ou capability.
 - Campo desconhecido é ignorado.
-- Valor extensível usa código string, não enum fechado.
+- Valores extensíveis usam string, não enum fechado.
 
-## Comandos
+A versão da wire está em `src/lib.rs`; as mudanças estão no
+[CHANGELOG.md](CHANGELOG.md).
 
-```powershell
+## Build
+
+```sh
 cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
 cargo test
@@ -53,12 +47,8 @@ cargo test
 
 ## Documentação
 
-- [Índice](docs/README.md)
-- [Arquitetura](docs/architecture.md)
-- [Rota](docs/route.md)
-- [Versionamento](docs/versioning.md)
-- [AGENTS.md](AGENTS.md)
+[docs/README.md](docs/README.md) e [docs/versioning.md](docs/versioning.md).
 
 ## Licença
 
-Proprietária. Ver [LICENSE](LICENSE).
+FSL-1.1-ALv2 (source-available; cada versão vira Apache 2.0 dois anos após publicada). Ver [LICENSE](LICENSE).
