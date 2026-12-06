@@ -1,0 +1,18 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "activity.timeline",
+  "result": {
+    "entries": [
+      {
+        "month": "2026-11",
+        "kind": "tracks",
+        "ids": [
+          3001,
+          3002
+        ]
+      }
+    ],
+    "total": 1
+  }
+}

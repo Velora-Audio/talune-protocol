@@ -1,0 +1,12 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "folders.create",
+  "result": {
+    "folder": {
+      "id": "folder-001",
+      "name": "Treino",
+      "playlist_ids": []
+    }
+  }
+}

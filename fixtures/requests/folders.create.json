@@ -1,0 +1,8 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "folders.create",
+  "params": {
+    "name": "Treino"
+  }
+}

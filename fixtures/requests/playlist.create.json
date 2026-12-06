@@ -1,0 +1,9 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "playlist.create",
+  "params": {
+    "name": "Para treinar",
+    "description": "Seleção para testes"
+  }
+}

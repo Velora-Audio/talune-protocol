@@ -3,7 +3,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 pub const PROTOCOL_MAJOR: u16 = 1;
-pub const PROTOCOL_MINOR: u16 = 25;
+pub const PROTOCOL_MINOR: u16 = 26;
 pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -380,6 +380,23 @@ pub mod methods {
     pub const SCROBBLE_LOGOUT: &str = "scrobble.logout";
     pub const IMAGE_GET: &str = "image.get";
     pub const VIDEO_GET: &str = "video.get";
+    pub const PLAYLIST_CREATE: &str = "playlist.create";
+    pub const PLAYLIST_UPDATE: &str = "playlist.update";
+    pub const PLAYLIST_DELETE: &str = "playlist.delete";
+    pub const PLAYLIST_ADD: &str = "playlist.add";
+    pub const PLAYLIST_REMOVE: &str = "playlist.remove";
+    pub const PLAYLIST_REORDER: &str = "playlist.reorder";
+    pub const PLAYLIST_COVER: &str = "playlist.cover";
+    pub const FAVORITES_LIST: &str = "favorites.list";
+    pub const FAVORITES_ADD: &str = "favorites.add";
+    pub const FAVORITES_REMOVE: &str = "favorites.remove";
+    pub const FOLDERS_LIST: &str = "folders.list";
+    pub const FOLDERS_CREATE: &str = "folders.create";
+    pub const FOLDERS_DELETE: &str = "folders.delete";
+    pub const FOLDERS_MOVE: &str = "folders.move";
+    pub const ACCOUNT_ME: &str = "account.me";
+    pub const ACTIVITY_TIMELINE: &str = "activity.timeline";
+    pub const ACTIVITY_TOP_ARTISTS: &str = "activity.topArtists";
 
     pub const ALL: &[&str] = &[
         PING,
@@ -444,6 +461,23 @@ pub mod methods {
         SCROBBLE_LOGOUT,
         IMAGE_GET,
         VIDEO_GET,
+        PLAYLIST_CREATE,
+        PLAYLIST_UPDATE,
+        PLAYLIST_DELETE,
+        PLAYLIST_ADD,
+        PLAYLIST_REMOVE,
+        PLAYLIST_REORDER,
+        PLAYLIST_COVER,
+        FAVORITES_LIST,
+        FAVORITES_ADD,
+        FAVORITES_REMOVE,
+        FOLDERS_LIST,
+        FOLDERS_CREATE,
+        FOLDERS_DELETE,
+        FOLDERS_MOVE,
+        ACCOUNT_ME,
+        ACTIVITY_TIMELINE,
+        ACTIVITY_TOP_ARTISTS,
     ];
 }
 
@@ -2249,6 +2283,182 @@ pub mod payloads {
         pub fallback: Option<FallbackInfo>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub saved: Option<bool>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct PlaylistCreateParams {
+        pub name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub description: Option<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct PlaylistUpdateParams {
+        pub playlist_id: String,
+        pub etag: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub description: Option<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct PlaylistDeleteParams {
+        pub playlist_id: String,
+        pub etag: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct PlaylistTracksParams {
+        pub playlist_id: String,
+        pub etag: String,
+        pub track_ids: Vec<i64>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct PlaylistCoverParams {
+        pub playlist_id: String,
+        pub etag: String,
+        pub image_base64: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub content_type: Option<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct PlaylistEditResult {
+        pub playlist_id: String,
+        pub etag: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct PlaylistDeleteResult {
+        pub playlist_id: String,
+        pub deleted: bool,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FavoritesListParams {
+        pub kind: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub limit: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub offset: Option<u32>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FavoritesChangeParams {
+        pub kind: String,
+        pub ids: Vec<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FavoritesChangeResult {
+        pub kind: String,
+        pub changed: u32,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct PlaylistFolder {
+        pub id: String,
+        pub name: String,
+        pub playlist_ids: Vec<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FoldersListResult {
+        pub folders: Vec<PlaylistFolder>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FolderCreateParams {
+        pub name: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FolderCreateResult {
+        pub folder: PlaylistFolder,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FolderDeleteParams {
+        pub folder_id: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FolderDeleteResult {
+        pub folder_id: String,
+        pub deleted: bool,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FolderMoveParams {
+        pub playlist_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub folder_id: Option<String>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct FolderMoveResult {
+        pub playlist_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub folder_id: Option<String>,
+    }
+
+    #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct AccountParams {}
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct SubscriptionInfo {
+        pub tier: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub expires_at: Option<u64>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct AccountResult {
+        pub user_id: i64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub display_name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub email: Option<String>,
+        pub country: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub subscription: Option<SubscriptionInfo>,
+    }
+
+    #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct ActivityTimelineParams {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub limit: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub offset: Option<u32>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct ActivityEntry {
+        pub month: String,
+        pub kind: String,
+        pub ids: Vec<i64>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct ActivityTimelineResult {
+        pub entries: Vec<ActivityEntry>,
+        pub total: u64,
+    }
+
+    #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct ActivityTopArtistsParams {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub period: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub limit: Option<u32>,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct ActivityTopArtistsResult {
+        pub artists: Vec<CatalogItem>,
+        pub period: String,
     }
 }
 

@@ -1,0 +1,11 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "playlist.cover",
+  "params": {
+    "playlist_id": "pl-0001",
+    "etag": "etag-001",
+    "image_base64": "iVBORw0KGgo=",
+    "content_type": "image/png"
+  }
+}

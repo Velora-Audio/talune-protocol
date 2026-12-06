@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "favorites.remove",
+  "result": {
+    "kind": "tracks",
+    "changed": 1
+  }
+}

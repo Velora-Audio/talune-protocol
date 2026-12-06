@@ -1,0 +1,13 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "playlist.reorder",
+  "params": {
+    "playlist_id": "pl-0001",
+    "etag": "etag-001",
+    "track_ids": [
+      3002,
+      3001
+    ]
+  }
+}

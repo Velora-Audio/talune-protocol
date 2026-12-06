@@ -1,0 +1,14 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "account.me",
+  "result": {
+    "user_id": 7,
+    "display_name": "Ouvinte Silva",
+    "email": "ouvinte42@example.invalid",
+    "country": "BR",
+    "subscription": {
+      "tier": "premium"
+    }
+  }
+}

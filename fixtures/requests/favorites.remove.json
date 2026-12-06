@@ -1,0 +1,11 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "favorites.remove",
+  "params": {
+    "kind": "tracks",
+    "ids": [
+      "3002"
+    ]
+  }
+}

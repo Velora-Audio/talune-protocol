@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "playlist.delete",
+  "result": {
+    "playlist_id": "pl-0001",
+    "deleted": true
+  }
+}

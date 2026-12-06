@@ -1,0 +1,12 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "favorites.add",
+  "params": {
+    "kind": "tracks",
+    "ids": [
+      "3001",
+      "3002"
+    ]
+  }
+}

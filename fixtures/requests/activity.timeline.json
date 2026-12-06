@@ -1,0 +1,9 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "activity.timeline",
+  "params": {
+    "limit": 2,
+    "offset": 0
+  }
+}

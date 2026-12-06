@@ -1,0 +1,10 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "favorites.list",
+  "params": {
+    "kind": "tracks",
+    "limit": 2,
+    "offset": 0
+  }
+}

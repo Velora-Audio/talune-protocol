@@ -1,0 +1,16 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "folders.list",
+  "result": {
+    "folders": [
+      {
+        "id": "folder-001",
+        "name": "Treino",
+        "playlist_ids": [
+          "pl-0001"
+        ]
+      }
+    ]
+  }
+}

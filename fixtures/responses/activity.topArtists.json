@@ -1,0 +1,16 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "activity.topArtists",
+  "result": {
+    "artists": [
+      {
+        "type": "artist",
+        "id": "1001",
+        "title": "Artista Alfa",
+        "image_id": "art/1001"
+      }
+    ],
+    "period": "6m"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "activity.topArtists",
+  "params": {
+    "period": "6m",
+    "limit": 2
+  }
+}

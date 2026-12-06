@@ -1,20 +1,23 @@
 use serde_json::{json, Value};
 
 use crate::payloads::{
-    AlbumCredits, AlbumReview, AudioFormat, AuthChallenge, AuthChanged, AuthCompleteParams,
-    AuthLoginParams, AuthState, CacheClearResult, CachePruneResult, CacheScopeParams,
-    CacheStatsResult, CatalogCreditsParams, CatalogDetailParams, CatalogExploreParams,
-    CatalogHomeParams, CatalogItem, CatalogMoreParams, CollectionFeedParams, CollectionFeedResult,
-    CollectionPurchasesResult, CreditContributor, CreditRole, DeviceInfo, FinishedTrack,
+    AccountResult, ActivityTimelineResult, ActivityTopArtistsResult, AlbumCredits, AlbumReview,
+    AudioFormat, AuthChallenge, AuthChanged, AuthCompleteParams, AuthLoginParams, AuthState,
+    CacheClearResult, CachePruneResult, CacheScopeParams, CacheStatsResult, CatalogCreditsParams,
+    CatalogDetailParams, CatalogExploreParams, CatalogHomeParams, CatalogItem, CatalogMoreParams,
+    CollectionFeedParams, CollectionFeedResult, CollectionPurchasesResult, CreditContributor,
+    CreditRole, DeviceInfo, FavoritesChangeParams, FavoritesChangeResult, FinishedTrack,
+    FolderCreateResult, FolderDeleteResult, FolderMoveParams, FolderMoveResult, FoldersListResult,
     HistoryEntry, ImageGetParams, ImageGetResult, LibraryHistoryParams, LibraryHistoryResult,
     LibraryQueryParams, LibraryQueryResult, LibraryRecentAlbumsParams, LibraryRecentAlbumsResult,
     LibraryRecentsParams, LibraryRecentsRemoveParams, LibraryRecentsRemoveResult,
-    LibraryRecentsResult, LibrarySaveParams, LibrarySaveResult, PlaybackState, Quality,
-    QueueShuffleParams, QueueShuffleResult, QueueShuffleScope, QueueSnapshot, QueueSource,
-    QueueUnshuffleResult, RecentAlbumEntry, RecentsDay, RecentsEntry, RepeatSetParams,
-    SaveLaterListParams, SaveLaterPage, ScrobbleChallenge, ScrobbleCompleteParams, ScrobbleStatus,
-    SettingsGetParams, SettingsSetParams, SettingsValue, StatusSnapshot, TrackCredits,
-    TrackStarted, UserProfile, VideoGetParams, VideoGetResult,
+    LibraryRecentsResult, LibrarySaveParams, LibrarySaveResult, PlaybackState,
+    PlaylistDeleteResult, PlaylistEditResult, PlaylistFolder, Quality, QueueShuffleParams,
+    QueueShuffleResult, QueueShuffleScope, QueueSnapshot, QueueSource, QueueUnshuffleResult,
+    RecentAlbumEntry, RecentsDay, RecentsEntry, RepeatSetParams, SaveLaterListParams,
+    SaveLaterPage, ScrobbleChallenge, ScrobbleCompleteParams, ScrobbleStatus, SettingsGetParams,
+    SettingsSetParams, SettingsValue, StatusSnapshot, SubscriptionInfo, TrackCredits, TrackStarted,
+    UserProfile, VideoGetParams, VideoGetResult,
 };
 use crate::{
     auth_flows, auth_states, cache_scopes, capabilities, catalog_limits, cover_settings,
@@ -238,6 +241,114 @@ impl FakeDaemon {
             methods::COLLECTION_FEED => self.collection_feed(id, request.params),
             methods::IMAGE_GET => image_get(id, request.params),
             methods::VIDEO_GET => video_get(id, request.params),
+            methods::PLAYLIST_CREATE
+            | methods::PLAYLIST_UPDATE
+            | methods::PLAYLIST_ADD
+            | methods::PLAYLIST_REMOVE
+            | methods::PLAYLIST_REORDER
+            | methods::PLAYLIST_COVER => vec![ok(
+                &method,
+                id,
+                to_value(&PlaylistEditResult {
+                    playlist_id: "fake-playlist".into(),
+                    etag: "fake-etag".into(),
+                }),
+            )],
+            methods::PLAYLIST_DELETE => vec![ok(
+                &method,
+                id,
+                to_value(&PlaylistDeleteResult {
+                    playlist_id: "fake-playlist".into(),
+                    deleted: true,
+                }),
+            )],
+            methods::FAVORITES_LIST => vec![ok(
+                &method,
+                id,
+                to_value(&LibraryQueryResult {
+                    items: Vec::new(),
+                    total: 0,
+                }),
+            )],
+            methods::FAVORITES_ADD | methods::FAVORITES_REMOVE => {
+                let kind = serde_json::from_value::<FavoritesChangeParams>(request.params)
+                    .map(|params| params.kind)
+                    .unwrap_or_else(|_| "tracks".into());
+                vec![ok(
+                    &method,
+                    id,
+                    to_value(&FavoritesChangeResult { kind, changed: 0 }),
+                )]
+            }
+            methods::FOLDERS_LIST => vec![ok(
+                &method,
+                id,
+                to_value(&FoldersListResult {
+                    folders: Vec::new(),
+                }),
+            )],
+            methods::FOLDERS_CREATE => vec![ok(
+                &method,
+                id,
+                to_value(&FolderCreateResult {
+                    folder: PlaylistFolder {
+                        id: "fake-folder".into(),
+                        name: "Fake".into(),
+                        playlist_ids: Vec::new(),
+                    },
+                }),
+            )],
+            methods::FOLDERS_DELETE => vec![ok(
+                &method,
+                id,
+                to_value(&FolderDeleteResult {
+                    folder_id: "fake-folder".into(),
+                    deleted: true,
+                }),
+            )],
+            methods::FOLDERS_MOVE => {
+                let folder_id = serde_json::from_value::<FolderMoveParams>(request.params)
+                    .ok()
+                    .and_then(|params| params.folder_id);
+                vec![ok(
+                    &method,
+                    id,
+                    to_value(&FolderMoveResult {
+                        playlist_id: "fake-playlist".into(),
+                        folder_id,
+                    }),
+                )]
+            }
+            methods::ACCOUNT_ME => vec![ok(
+                &method,
+                id,
+                to_value(&AccountResult {
+                    user_id: 1,
+                    display_name: Some("Ouvinte Silva".into()),
+                    email: Some("ouvinte42@example.invalid".into()),
+                    country: "BR".into(),
+                    subscription: Some(SubscriptionInfo {
+                        tier: "premium".into(),
+                        expires_at: None,
+                    }),
+                }),
+            )],
+            methods::ACTIVITY_TIMELINE => vec![ok(
+                &method,
+                id,
+                to_value(&ActivityTimelineResult {
+                    entries: Vec::new(),
+                    total: 0,
+                }),
+            )],
+            methods::ACTIVITY_TOP_ARTISTS => vec![ok(
+                &method,
+                id,
+                to_value(&ActivityTopArtistsResult {
+                    artists: Vec::new(),
+                    period: "6m".into(),
+                }),
+            )],
             methods::SETTINGS_GET => self.settings_get(id, request.params),
             methods::SETTINGS_SET => self.settings_set(id, request.params),
             _ => vec![error(

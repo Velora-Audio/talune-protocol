@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "playlist.create",
+  "result": {
+    "playlist_id": "pl-0001",
+    "etag": "etag-002"
+  }
+}
