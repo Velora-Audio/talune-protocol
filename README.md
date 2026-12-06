@@ -5,6 +5,13 @@
 Contrato versionado entre o core, o áudio e o cliente Talune. Este repositório
 não contém regra de negócio, áudio ou UI.
 
+Crate `1.1.0`, wire `1.27` (`PROTOCOL_MAJOR = 1`, `PROTOCOL_MINOR = 27` em
+`src/lib.rs`). Métodos por domínio: `auth.*`, `catalog.*`, `collection.*`,
+`library.*`, `queue.*`, `playlist.*`, `favorites.*`, `folders.*`,
+`account.*`, `activity.*`, `uploads.*`, `downloads.*`, `scrobble.*`,
+`settings.*`, `devices.*`, além de eventos (`track.started`,
+`playback.state`, `queue.changed`, ...).
+
 ## Conteúdo
 
 | Caminho | Papel |
