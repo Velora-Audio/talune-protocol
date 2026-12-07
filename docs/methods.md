@@ -24,11 +24,16 @@
 | `queue.get`, `queue.set` | fila; `source` opcional no `queue.set` (v1.11), ecoado no `queue.get` | fila |
 | `queue.shuffle` | `seed`, `pivot`, ambos opcionais (v1.10); `scope?` com `kind` (`tracks`, `favorites`, `albums`, `artists`, `playlists`), `seed?` (v1.13) e `container?` (v1.24, só em `albums`, `artists` e `playlists`); a origem da fila é preservada (v1.11) | ordem, índice 0, `seed`, `shuffled: true` e `source` (v1.11; obrigatório com `scope`) |
 | `queue.unshuffle` | — | ordem original, índice 0, `seed: null`, `shuffled: false` (v1.10) e `source` (v1.11) |
+| `queue.skip_occurrence` | — (v1.30) | `{}`; remove só a ocorrência atual e avança (v1.30) |
+| `queue.restore` | — (v1.30) | `{}` ou `queue_empty` sem stash (v1.30) |
+| `queue.block_artist`, `queue.unblock_artist` | `artist_id`, `artist_name?` (v1.30) | `{}`; id vazio responde `invalid_request` (v1.30) |
 | `devices.list` | — | dispositivos |
 | `device.select` | `device` | ok |
 | `exclusive.set` | `enabled` | ok |
 | `volume.set` | `volume` de 0 a 1; `force` opcional (v1.11) | ok |
 | `mute.set` | `muted` (bool, v1.16) | snapshot de `status` |
+| `crossfade.set` | `ms` 0–12000, 0 desliga (v1.30) | ok |
+| `crossfade.get` | — (v1.30) | `{ ms }` com o valor efetivo |
 | `repeat.set` | `mode` (`Off`, `All` ou `One`, v1.13) | ok; `playback.state` com `repeat` |
 | `quality.set` | `quality` (`LOW`, `HIGH`, `LOSSLESS`, `HI_RES_LOSSLESS`; `HI_RES` é alias, v1.12) | ok |
 | `cache.stats` | `scope?` (`audio` padrão, `covers`, v1.19) | arquivos, bytes e idades; com `covers`, `max_bytes` é o orçamento e `oldest`/`newest` são segundos Unix |
@@ -53,6 +58,8 @@
 | `catalog.explore` | `limit?`, `country?`, `locale?`, `seed?` (v1.19) | `CatalogPage` normalizada de Explorar (v1.19) |
 | `catalog.video` | `id`, `limit?`, `country?`, `locale?` (v1.19) | `CatalogPage` com `item` de vídeo e seção `similar_videos` (v1.19) |
 | `catalog.albumCredits` | `id` (v1.19) | `{ review?, roles, tracks }` (v1.19) |
+| `catalog.albumReview` | `id` (v1.28) | `{ source, text }` ou `null` quando o álbum não tem resenha (v1.28; acesso barato à resenha que `catalog.albumCredits` embute) |
+| `catalog.artistBio` | `id` (v1.28) | `{ source, text }` ou `null` quando o artista não tem bio (v1.28) |
 | `collection.saveLater` | `limit?`, `cursor?` (v1.19) | `{ items, next_cursor? }` (v1.19) |
 | `collection.saveLaterAdd`, `collection.saveLaterRemove` | `kind`, `id` (v1.19) | `{ kind, id, saved }` (v1.19) |
 | `collection.purchases` | — (v1.19) | `{ albums, tracks, unreadable }` (v1.19) |

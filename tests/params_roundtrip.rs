@@ -1,7 +1,8 @@
 use serde_json::{json, Value};
 use talune_protocol::payloads::{
-    DeviceSelectParams, ExclusiveSetParams, MuteSetParams, PlayParams, QualitySetParams,
-    QueueSetParams, QueueShuffleParams, RepeatSetParams, SearchParams, SeekParams, VolumeSetParams,
+    CrossfadeSetParams, DeviceSelectParams, ExclusiveSetParams, MuteSetParams, PlayParams,
+    QualitySetParams, QueueSetParams, QueueShuffleParams, RepeatSetParams, SearchParams,
+    SeekParams, VolumeSetParams,
 };
 use talune_protocol::Message;
 
@@ -275,6 +276,15 @@ fn missing_required_params_fail_parsing() {
     assert!(serde_json::from_value::<QualitySetParams>(json!({})).is_err());
     assert!(serde_json::from_value::<ExclusiveSetParams>(json!({})).is_err());
     assert!(serde_json::from_value::<RepeatSetParams>(json!({})).is_err());
+}
+
+#[test]
+fn crossfade_set_params_round_trip() {
+    let params =
+        round_trip::<CrossfadeSetParams>(include_str!("../fixtures/requests/crossfade.set.json"));
+    assert_eq!(params.ms, 2000);
+    assert!(serde_json::from_value::<CrossfadeSetParams>(json!({})).is_err());
+    assert!(serde_json::from_value::<CrossfadeSetParams>(json!({"ms": "2000"})).is_err());
 }
 
 #[test]

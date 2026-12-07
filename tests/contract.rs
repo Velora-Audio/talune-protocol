@@ -783,14 +783,14 @@ fn volume_set_response_is_a_success() {
 }
 
 #[test]
-fn protocol_version_is_1_27() {
+fn protocol_version_is_1_30() {
     assert_eq!(ProtocolVersion::CURRENT.major, 1);
-    assert_eq!(ProtocolVersion::CURRENT.minor, 27);
+    assert_eq!(ProtocolVersion::CURRENT.minor, 30);
 }
 
 #[test]
 fn method_and_event_lists_are_stable() {
-    assert_eq!(methods::ALL.len(), 87);
+    assert_eq!(methods::ALL.len(), 95);
     assert_eq!(events::ALL.len(), 14);
 }
 

@@ -3,7 +3,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 
 pub const PROTOCOL_MAJOR: u16 = 1;
-pub const PROTOCOL_MINOR: u16 = 27;
+pub const PROTOCOL_MINOR: u16 = 30;
 pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -335,11 +335,17 @@ pub mod methods {
     pub const QUEUE_SET: &str = "queue.set";
     pub const QUEUE_SHUFFLE: &str = "queue.shuffle";
     pub const QUEUE_UNSHUFFLE: &str = "queue.unshuffle";
+    pub const QUEUE_SKIP_OCCURRENCE: &str = "queue.skip_occurrence";
+    pub const QUEUE_RESTORE: &str = "queue.restore";
+    pub const QUEUE_BLOCK_ARTIST: &str = "queue.block_artist";
+    pub const QUEUE_UNBLOCK_ARTIST: &str = "queue.unblock_artist";
     pub const DEVICES_LIST: &str = "devices.list";
     pub const DEVICE_SELECT: &str = "device.select";
     pub const EXCLUSIVE_SET: &str = "exclusive.set";
     pub const VOLUME_SET: &str = "volume.set";
     pub const MUTE_SET: &str = "mute.set";
+    pub const CROSSFADE_SET: &str = "crossfade.set";
+    pub const CROSSFADE_GET: &str = "crossfade.get";
     pub const REPEAT_SET: &str = "repeat.set";
     pub const QUALITY_SET: &str = "quality.set";
     pub const CACHE_STATS: &str = "cache.stats";
@@ -366,6 +372,8 @@ pub mod methods {
     pub const CATALOG_PLAYLIST: &str = "catalog.playlist";
     pub const CATALOG_MORE: &str = "catalog.more";
     pub const CATALOG_ALBUM_CREDITS: &str = "catalog.albumCredits";
+    pub const CATALOG_ALBUM_REVIEW: &str = "catalog.albumReview";
+    pub const CATALOG_ARTIST_BIO: &str = "catalog.artistBio";
     pub const COLLECTION_SAVE_LATER: &str = "collection.saveLater";
     pub const COLLECTION_SAVE_LATER_ADD: &str = "collection.saveLaterAdd";
     pub const COLLECTION_SAVE_LATER_REMOVE: &str = "collection.saveLaterRemove";
@@ -424,11 +432,17 @@ pub mod methods {
         QUEUE_SET,
         QUEUE_SHUFFLE,
         QUEUE_UNSHUFFLE,
+        QUEUE_SKIP_OCCURRENCE,
+        QUEUE_RESTORE,
+        QUEUE_BLOCK_ARTIST,
+        QUEUE_UNBLOCK_ARTIST,
         DEVICES_LIST,
         DEVICE_SELECT,
         EXCLUSIVE_SET,
         VOLUME_SET,
         MUTE_SET,
+        CROSSFADE_SET,
+        CROSSFADE_GET,
         REPEAT_SET,
         QUALITY_SET,
         CACHE_STATS,
@@ -455,6 +469,8 @@ pub mod methods {
         CATALOG_PLAYLIST,
         CATALOG_MORE,
         CATALOG_ALBUM_CREDITS,
+        CATALOG_ALBUM_REVIEW,
+        CATALOG_ARTIST_BIO,
         COLLECTION_SAVE_LATER,
         COLLECTION_SAVE_LATER_ADD,
         COLLECTION_SAVE_LATER_REMOVE,
@@ -705,6 +721,17 @@ pub mod scrobble_settings {
 
     pub fn is_key(key: &str) -> bool {
         key == KEY_ENABLED
+    }
+}
+
+pub mod content_settings {
+    pub const KEY_ALLOW_EXPLICIT: &str = "content.allow_explicit";
+    pub const KEY_BLOCKED_ARTISTS: &str = "content.blocked_artists";
+
+    pub const DEFAULT_ALLOW_EXPLICIT: bool = true;
+
+    pub fn is_key(key: &str) -> bool {
+        key == KEY_ALLOW_EXPLICIT || key == KEY_BLOCKED_ARTISTS
     }
 }
 
@@ -1878,7 +1905,18 @@ pub mod payloads {
     }
 
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct CatalogTextParams {
+        pub id: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
     pub struct AlbumReview {
+        pub source: String,
+        pub text: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct ArtistBio {
         pub source: String,
         pub text: String,
     }
@@ -2162,6 +2200,26 @@ pub mod payloads {
         pub source: Option<QueueSource>,
     }
 
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct QueueBlockArtistParams {
+        pub artist_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub artist_name: Option<String>,
+    }
+
+    impl QueueBlockArtistParams {
+        pub fn is_valid(&self) -> bool {
+            let id = self.artist_id.trim();
+            if id.is_empty() || id.len() > 256 {
+                return false;
+            }
+            self.artist_name.as_deref().map_or(true, |name| {
+                let name = name.trim();
+                !name.is_empty() && name.len() <= 256
+            })
+        }
+    }
+
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
     pub struct VolumeSetParams {
         pub volume: f32,
@@ -2172,6 +2230,16 @@ pub mod payloads {
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
     pub struct MuteSetParams {
         pub muted: bool,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct CrossfadeSetParams {
+        pub ms: u32,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+    pub struct CrossfadeGetResult {
+        pub ms: u32,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

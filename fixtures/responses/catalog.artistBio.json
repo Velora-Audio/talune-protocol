@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "catalog.artistBio",
+  "result": {
+    "source": "TiVo",
+    "text": "Bio fictícia para testes do contrato."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "queue.block_artist",
+  "params": {
+    "artist_id": "123",
+    "artist_name": "Artista Bloqueado"
+  }
+}

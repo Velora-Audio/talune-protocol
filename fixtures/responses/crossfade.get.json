@@ -1,0 +1,6 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "crossfade.get",
+  "result": { "ms": 2000 }
+}

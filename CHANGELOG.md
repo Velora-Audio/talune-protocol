@@ -7,6 +7,23 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/) para o artefato. A tag
 `vX.Y.Z` nomeia a wire (`MAJOR.MINOR`); o terceiro número é sempre `0`. A versão
 do crate aparece em cada entrada. Regra no ADR 0003 da raiz.
 
+## [Unreleased]
+
+### Added
+
+- Protocolo v1.30 (`PROTOCOL_MINOR` = 30, crate 1.1.0), aditivo: fila rica — skip por ocorrência, clear com stash restaurável, bloqueio por artista e chave de conteúdo. Tag `v1.30.0` só o dono cria.
+  - `queue.skip_occurrence {}` → `{}`: remove só a ocorrência atual e avança (outras cópias ficam).
+  - `queue.restore {}` → `{}` ou `queue_empty`: restaura a fila guardada pelo último `queue.set` vazio (o stash é consumido; some numa fila nova).
+  - `queue.block_artist` / `queue.unblock_artist { artist_id, artist_name? }` → `{}`: artista bloqueado é pulado na fila e no aleatório; id vazio responde `invalid_request`.
+  - Chaves `content.allow_explicit` (padrão `true`) e `content.blocked_artists` em `settings.get/set`. 95 métodos, 14 eventos; schema, fixtures, `FakeDaemon` e `tests/queue_rich.rs`. (`isrc?` em `CatalogItem`/`TrackDetail` ficou para o pin convergido: campo novo em struct construída pelo core publicado quebraria os consumidores sob `[patch]`; o motor lê ISRC dos favoritos e dos metadados instalados.)
+- Protocolo v1.30 (mesma wire, crate 1.1.0), aditivo: crossfade configurável. Tag `v1.30.0` só o dono cria.
+  - `crossfade.set { ms }` → `{}`: ms 0–12000 (0 desliga; acima prende em 12000); `ms` ausente ou não-numérico responde `invalid_request`.
+  - `crossfade.get {}` → `CrossfadeGetResult { ms }` com o valor efetivo. Schema, fixtures, `FakeDaemon` e `tests/crossfade.rs`.
+- Protocolo v1.28 (`PROTOCOL_MINOR` = 28, crate 1.1.0), aditivo: resenha do álbum e bio do artista em chamadas baratas. Tag `v1.28.0` só o dono cria.
+  - `catalog.albumReview { id }` → `AlbumReview { source, text }` ou `null` quando o álbum não tem resenha (o `albums/{id}/review` responde 404 e vira `null`, nunca erro); acesso barato à mesma resenha que `catalog.albumCredits` embute, sem as páginas de créditos por faixa.
+  - `catalog.artistBio { id }` → `ArtistBio { source, text }` ou `null` quando o artista não tem bio (`artists/{id}/bio` com 404 → `null`).
+  - Params `CatalogTextParams { id }` compartilhado pelos dois métodos; id vazio responde `invalid_request`, entidade inexistente responde `not_found`. 89 métodos, 14 eventos; schema, fixtures, `FakeDaemon` e `tests/review_bio.rs`.
+
 ## [1.1.0] - 2026-11-14
 
 Wire 1.25, crate 1.1.0. A tag `v1.25.0` nomeia a wire; o crate 1.1.0 aparece no `Cargo.toml` e nesta entrada (o dono cria a tag).

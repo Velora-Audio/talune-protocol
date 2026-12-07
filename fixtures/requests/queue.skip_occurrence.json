@@ -1,0 +1,6 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "queue.skip_occurrence",
+  "params": {}
+}

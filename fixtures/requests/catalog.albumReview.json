@@ -1,0 +1,8 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "catalog.albumReview",
+  "params": {
+    "id": "2001"
+  }
+}

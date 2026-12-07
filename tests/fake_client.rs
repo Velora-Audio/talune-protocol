@@ -1062,3 +1062,162 @@ fn hello_server_includes_qualities_and_repeat_modes() {
     let modes = reply.repeat_modes.as_ref().expect("repeat_modes");
     assert_eq!(modes, &["Off", "All", "One"]);
 }
+
+#[test]
+fn crossfade_set_clamps_and_get_returns_ms() {
+    let mut daemon = FakeDaemon::new();
+    let messages = daemon.handle(request(1, methods::CROSSFADE_GET, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert_eq!(response.result, Some(json!({"ms": 0})));
+
+    let messages = daemon.handle(request(2, methods::CROSSFADE_SET, json!({"ms": 2000})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert_eq!(response.method.as_deref(), Some(methods::CROSSFADE_SET));
+    assert!(response.error.is_none());
+
+    let messages = daemon.handle(request(3, methods::CROSSFADE_GET, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert_eq!(response.result, Some(json!({"ms": 2000})));
+
+    let messages = daemon.handle(request(4, methods::CROSSFADE_SET, json!({"ms": 99_999})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert!(response.error.is_none());
+    let messages = daemon.handle(request(5, methods::CROSSFADE_GET, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert_eq!(response.result, Some(json!({"ms": 12_000})));
+
+    let messages = daemon.handle(request(6, methods::CROSSFADE_SET, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert_eq!(
+        response.error.as_ref().unwrap().code,
+        error_codes::INVALID_REQUEST
+    );
+}
+
+#[test]
+fn skip_occurrence_removes_only_the_current_copy() {
+    let mut daemon = FakeDaemon::new();
+    let messages = daemon.handle(request(
+        1,
+        methods::QUEUE_SET,
+        json!({"tracks": [1, 2, 1], "index": 0}),
+    ));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert!(response.error.is_none());
+
+    let messages = daemon.handle(request(2, methods::QUEUE_SKIP_OCCURRENCE, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert!(response.error.is_none());
+
+    let messages = daemon.handle(request(3, methods::QUEUE_GET, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    let snapshot: talune_protocol::payloads::QueueSnapshot =
+        serde_json::from_value(response.result.clone().unwrap()).unwrap();
+    assert_eq!(snapshot.tracks, vec![2, 1]);
+    assert_eq!(snapshot.index, 0);
+}
+
+#[test]
+fn restore_round_trips_the_cleared_queue() {
+    let mut daemon = FakeDaemon::new();
+    daemon.handle(request(
+        1,
+        methods::QUEUE_SET,
+        json!({"tracks": [7, 8], "index": 1}),
+    ));
+    daemon.handle(request(
+        2,
+        methods::QUEUE_SET,
+        json!({"tracks": [], "index": 0}),
+    ));
+    let messages = daemon.handle(request(3, methods::QUEUE_RESTORE, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert!(response.error.is_none());
+
+    let messages = daemon.handle(request(4, methods::QUEUE_GET, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    let snapshot: talune_protocol::payloads::QueueSnapshot =
+        serde_json::from_value(response.result.clone().unwrap()).unwrap();
+    assert_eq!(snapshot.tracks, vec![7, 8]);
+    assert_eq!(snapshot.index, 1);
+
+    let messages = daemon.handle(request(5, methods::QUEUE_RESTORE, json!({})));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert_eq!(
+        response.error.as_ref().unwrap().code,
+        error_codes::QUEUE_EMPTY
+    );
+}
+
+#[test]
+fn block_and_unblock_artist_validate() {
+    let mut daemon = FakeDaemon::new();
+    for method in [methods::QUEUE_BLOCK_ARTIST, methods::QUEUE_UNBLOCK_ARTIST] {
+        let messages = daemon.handle(request(1, method, json!({"artist_id": "42"})));
+        let Message::Response(response) = &messages[0] else {
+            panic!("response");
+        };
+        assert!(response.error.is_none(), "método {method}");
+
+        let messages = daemon.handle(request(2, method, json!({"artist_id": ""})));
+        let Message::Response(response) = &messages[0] else {
+            panic!("response");
+        };
+        assert_eq!(
+            response.error.as_ref().unwrap().code,
+            error_codes::INVALID_REQUEST,
+            "método {method}"
+        );
+    }
+}
+
+#[test]
+fn content_settings_round_trip_in_fake() {
+    let mut daemon = FakeDaemon::new();
+    let messages = daemon.handle(request(
+        1,
+        methods::SETTINGS_SET,
+        json!({"key": "content.allow_explicit", "value": false}),
+    ));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert!(response.error.is_none());
+
+    let messages = daemon.handle(request(
+        2,
+        methods::SETTINGS_GET,
+        json!({"key": "content.allow_explicit"}),
+    ));
+    let Message::Response(response) = &messages[0] else {
+        panic!("response");
+    };
+    assert_eq!(
+        response.result,
+        Some(json!({"key": "content.allow_explicit", "value": false}))
+    );
+}

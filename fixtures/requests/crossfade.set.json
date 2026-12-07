@@ -1,0 +1,6 @@
+{
+  "type": "request",
+  "id": 1,
+  "method": "crossfade.set",
+  "params": { "ms": 2000 }
+}

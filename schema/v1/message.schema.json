@@ -79,11 +79,17 @@
         "queue.set",
         "queue.shuffle",
         "queue.unshuffle",
+        "queue.skip_occurrence",
+        "queue.restore",
+        "queue.block_artist",
+        "queue.unblock_artist",
         "devices.list",
         "device.select",
         "exclusive.set",
         "volume.set",
         "mute.set",
+        "crossfade.set",
+        "crossfade.get",
         "repeat.set",
         "quality.set",
         "cache.stats",
@@ -110,6 +116,8 @@
         "catalog.playlist",
         "catalog.more",
         "catalog.albumCredits",
+        "catalog.albumReview",
+        "catalog.artistBio",
         "collection.saveLater",
         "collection.saveLaterAdd",
         "collection.saveLaterRemove",
@@ -411,6 +419,70 @@
           "if": {
             "properties": {
               "method": {
+                "const": "queue.skip_occurrence"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/emptyParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "queue.restore"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/emptyParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "queue.block_artist"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/queueBlockArtistParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "queue.unblock_artist"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/queueBlockArtistParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
                 "const": "devices.list"
               }
             }
@@ -483,6 +555,38 @@
             "properties": {
               "params": {
                 "$ref": "#/$defs/muteSetParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "crossfade.set"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/crossfadeSetParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "crossfade.get"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/emptyParams"
               }
             }
           }
@@ -979,6 +1083,38 @@
             "properties": {
               "params": {
                 "$ref": "#/$defs/catalogCreditsParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "catalog.albumReview"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/catalogTextParams"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "catalog.artistBio"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "$ref": "#/$defs/catalogTextParams"
               }
             }
           }
@@ -1787,6 +1923,86 @@
             ],
             "properties": {
               "method": {
+                "const": "queue.skip_occurrence"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "queue.restore"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "queue.block_artist"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "queue.unblock_artist"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
                 "const": "devices.list"
               }
             }
@@ -1834,6 +2050,45 @@
             "properties": {
               "result": {
                 "$ref": "#/$defs/statusSnapshot"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "crossfade.set"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "method": {
+                "const": "crossfade.get"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "$ref": "#/$defs/crossfadeGetResult"
               }
             }
           }
@@ -2607,6 +2862,52 @@
             "properties": {
               "result": {
                 "$ref": "#/$defs/albumCredits"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "catalog.albumReview"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/albumReview"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "method": {
+                "const": "catalog.artistBio"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/artistBio"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           }
@@ -3727,6 +4028,23 @@
       },
       "additionalProperties": true
     },
+    "queueBlockArtistParams": {
+      "type": "object",
+      "required": [
+        "artist_id"
+      ],
+      "properties": {
+        "artist_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artist_name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
     "queueShuffleParams": {
       "type": "object",
       "properties": {
@@ -3976,6 +4294,32 @@
       "properties": {
         "muted": {
           "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "crossfadeSetParams": {
+      "type": "object",
+      "required": [
+        "ms"
+      ],
+      "properties": {
+        "ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "crossfadeGetResult": {
+      "type": "object",
+      "required": [
+        "ms"
+      ],
+      "properties": {
+        "ms": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "additionalProperties": true
@@ -6311,6 +6655,36 @@
         },
         "text": {
           "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "artistBio": {
+      "type": "object",
+      "required": [
+        "source",
+        "text"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "catalogTextParams": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "additionalProperties": true

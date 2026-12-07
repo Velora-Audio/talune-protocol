@@ -2,18 +2,19 @@ use serde_json::{json, Value};
 
 use crate::payloads::{
     AccountResult, ActivityTimelineResult, ActivityTopArtistsResult, AlbumCredits, AlbumReview,
-    AudioFormat, AuthChallenge, AuthChanged, AuthCompleteParams, AuthLoginParams, AuthState,
-    CacheClearResult, CachePruneResult, CacheScopeParams, CacheStatsResult, CatalogCreditsParams,
-    CatalogDetailParams, CatalogExploreParams, CatalogHomeParams, CatalogItem, CatalogMoreParams,
-    CollectionFeedParams, CollectionFeedResult, CollectionPurchasesResult, CreditContributor,
-    CreditRole, DeviceInfo, DownloadAddParams, DownloadAddResult, DownloadRemoveParams,
-    DownloadRemoveResult, DownloadsListResult, FavoritesChangeParams, FavoritesChangeResult,
-    FinishedTrack, FolderCreateResult, FolderDeleteResult, FolderMoveParams, FolderMoveResult,
-    FoldersListResult, HistoryEntry, ImageGetParams, ImageGetResult, LibraryHistoryParams,
-    LibraryHistoryResult, LibraryQueryParams, LibraryQueryResult, LibraryRecentAlbumsParams,
-    LibraryRecentAlbumsResult, LibraryRecentsParams, LibraryRecentsRemoveParams,
-    LibraryRecentsRemoveResult, LibraryRecentsResult, LibrarySaveParams, LibrarySaveResult,
-    PlaybackState, PlaylistDeleteResult, PlaylistEditResult, PlaylistFolder, Quality,
+    ArtistBio, AudioFormat, AuthChallenge, AuthChanged, AuthCompleteParams, AuthLoginParams,
+    AuthState, CacheClearResult, CachePruneResult, CacheScopeParams, CacheStatsResult,
+    CatalogCreditsParams, CatalogDetailParams, CatalogExploreParams, CatalogHomeParams,
+    CatalogItem, CatalogMoreParams, CatalogTextParams, CollectionFeedParams, CollectionFeedResult,
+    CollectionPurchasesResult, CreditContributor, CreditRole, CrossfadeGetResult, DeviceInfo,
+    DownloadAddParams, DownloadAddResult, DownloadRemoveParams, DownloadRemoveResult,
+    DownloadsListResult, FavoritesChangeParams, FavoritesChangeResult, FinishedTrack,
+    FolderCreateResult, FolderDeleteResult, FolderMoveParams, FolderMoveResult, FoldersListResult,
+    HistoryEntry, ImageGetParams, ImageGetResult, LibraryHistoryParams, LibraryHistoryResult,
+    LibraryQueryParams, LibraryQueryResult, LibraryRecentAlbumsParams, LibraryRecentAlbumsResult,
+    LibraryRecentsParams, LibraryRecentsRemoveParams, LibraryRecentsRemoveResult,
+    LibraryRecentsResult, LibrarySaveParams, LibrarySaveResult, PlaybackState,
+    PlaylistDeleteResult, PlaylistEditResult, PlaylistFolder, Quality, QueueBlockArtistParams,
     QueueShuffleParams, QueueShuffleResult, QueueShuffleScope, QueueSnapshot, QueueSource,
     QueueUnshuffleResult, RecentAlbumEntry, RecentsDay, RecentsEntry, RepeatSetParams,
     SaveLaterListParams, SaveLaterPage, ScrobbleChallenge, ScrobbleCompleteParams, ScrobbleStatus,
@@ -22,8 +23,8 @@ use crate::payloads::{
     UserProfile, VideoGetParams, VideoGetResult,
 };
 use crate::{
-    auth_flows, auth_states, cache_scopes, capabilities, catalog_limits, cover_settings,
-    error_codes, events, image_limits, library_limits, library_save_kinds, methods,
+    auth_flows, auth_states, cache_scopes, capabilities, catalog_limits, content_settings,
+    cover_settings, error_codes, events, image_limits, library_limits, library_save_kinds, methods,
     playback_states, quality_tiers, queue_scope_kinds, repeat_modes, video_limits, Event, Hello,
     Message, Peer, ProtocolError, Request, Response,
 };
@@ -54,6 +55,20 @@ pub struct FakeDaemon {
     scrobble_username: Option<String>,
     pending_scrobble: Option<ScrobbleChallenge>,
     scrobble_logins: u32,
+    stash: Option<QueueStash>,
+    blocked_artists: Vec<String>,
+    allow_explicit: bool,
+    crossfade_ms: u32,
+}
+
+#[derive(Debug, Clone)]
+struct QueueStash {
+    queue: Vec<i64>,
+    original: Vec<i64>,
+    index: usize,
+    seed: Option<u32>,
+    source: Option<QueueSource>,
+    scope: Option<QueueShuffleScope>,
 }
 
 impl Default for FakeDaemon {
@@ -117,6 +132,10 @@ impl FakeDaemon {
             scrobble_username: None,
             pending_scrobble: None,
             scrobble_logins: 0,
+            stash: None,
+            blocked_artists: Vec::new(),
+            allow_explicit: content_settings::DEFAULT_ALLOW_EXPLICIT,
+            crossfade_ms: 0,
         }
     }
 
@@ -167,6 +186,10 @@ impl FakeDaemon {
             methods::QUEUE_SET => self.queue_set(&method, id, request.params),
             methods::QUEUE_SHUFFLE => self.queue_shuffle(&method, id, request.params),
             methods::QUEUE_UNSHUFFLE => self.queue_unshuffle(&method, id),
+            methods::QUEUE_SKIP_OCCURRENCE => self.queue_skip_occurrence(&method, id),
+            methods::QUEUE_RESTORE => self.queue_restore(&method, id),
+            methods::QUEUE_BLOCK_ARTIST => self.queue_block_artist(&method, id, request.params),
+            methods::QUEUE_UNBLOCK_ARTIST => self.queue_unblock_artist(&method, id, request.params),
             methods::DEVICES_LIST => vec![ok(
                 &method,
                 id,
@@ -179,6 +202,20 @@ impl FakeDaemon {
             methods::DEVICE_SELECT | methods::EXCLUSIVE_SET => vec![ok(&method, id, json!({}))],
             methods::REPEAT_SET => self.repeat_set(&method, id, request.params),
             methods::MUTE_SET => self.mute_set(id, request.params),
+            methods::CROSSFADE_SET => {
+                let Some(ms) = request.params.get("ms").and_then(Value::as_u64) else {
+                    return vec![invalid_params(&method, id)];
+                };
+                self.crossfade_ms = u32::try_from(ms).unwrap_or(u32::MAX).min(12_000);
+                vec![ok(&method, id, json!({}))]
+            }
+            methods::CROSSFADE_GET => vec![ok(
+                &method,
+                id,
+                to_value(&CrossfadeGetResult {
+                    ms: self.crossfade_ms,
+                }),
+            )],
             methods::VOLUME_SET => {
                 let Some(volume) = request.params.get("volume").and_then(Value::as_f64) else {
                     return vec![invalid_params(&method, id)];
@@ -225,6 +262,8 @@ impl FakeDaemon {
             }
             methods::CATALOG_MORE => self.catalog_more(id, request.params),
             methods::CATALOG_ALBUM_CREDITS => self.catalog_album_credits(id, request.params),
+            methods::CATALOG_ALBUM_REVIEW => self.catalog_album_review(id, request.params),
+            methods::CATALOG_ARTIST_BIO => self.catalog_artist_bio(id, request.params),
             methods::CATALOG_EXPLORE => self.catalog_explore(id, request.params),
             methods::CATALOG_VIDEO => self.catalog_video(id, request.params),
             methods::SCROBBLE_STATUS => vec![ok(&method, id, to_value(&self.scrobble_status()))],
@@ -428,11 +467,22 @@ impl FakeDaemon {
         }
     }
 
+    fn content_setting(&self, key: &str) -> Option<Value> {
+        match key {
+            content_settings::KEY_ALLOW_EXPLICIT => Some(json!(self.allow_explicit)),
+            content_settings::KEY_BLOCKED_ARTISTS => Some(json!(self.blocked_artists)),
+            _ => None,
+        }
+    }
+
     fn settings_get(&self, id: u64, params: Value) -> Vec<Message> {
         let Ok(params) = serde_json::from_value::<SettingsGetParams>(params) else {
             return vec![invalid_params(methods::SETTINGS_GET, id)];
         };
-        let Some(value) = self.cover_setting(&params.key) else {
+        let Some(value) = self
+            .cover_setting(&params.key)
+            .or_else(|| self.content_setting(&params.key))
+        else {
             return vec![unsupported(methods::SETTINGS_GET, id)];
         };
         vec![ok(
@@ -470,9 +520,32 @@ impl FakeDaemon {
             (key, _) if cover_settings::is_key(key) => {
                 return vec![invalid_params(methods::SETTINGS_SET, id)];
             }
+            (content_settings::KEY_ALLOW_EXPLICIT, Value::Bool(enabled)) => {
+                self.allow_explicit = *enabled;
+            }
+            (content_settings::KEY_BLOCKED_ARTISTS, Value::Array(blocked)) => {
+                let mut artists = Vec::with_capacity(blocked.len());
+                for entry in blocked {
+                    let Some(entry) = entry
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|entry| !entry.is_empty())
+                    else {
+                        return vec![invalid_params(methods::SETTINGS_SET, id)];
+                    };
+                    artists.push(entry.to_string());
+                }
+                self.blocked_artists = artists;
+            }
+            (key, _) if content_settings::is_key(key) => {
+                return vec![invalid_params(methods::SETTINGS_SET, id)];
+            }
             _ => return vec![unsupported(methods::SETTINGS_SET, id)],
         }
-        let value = self.cover_setting(&params.key).unwrap_or(Value::Null);
+        let value = self
+            .cover_setting(&params.key)
+            .or_else(|| self.content_setting(&params.key))
+            .unwrap_or(Value::Null);
         vec![ok(
             methods::SETTINGS_SET,
             id,
@@ -1103,6 +1176,50 @@ impl FakeDaemon {
         vec![ok(methods::CATALOG_ALBUM_CREDITS, id, to_value(&credits))]
     }
 
+    fn catalog_album_review(&self, id: u64, params: Value) -> Vec<Message> {
+        let Ok(params) = serde_json::from_value::<CatalogTextParams>(params) else {
+            return vec![invalid_params(methods::CATALOG_ALBUM_REVIEW, id)];
+        };
+        if params.id.is_empty() {
+            return vec![invalid_params(methods::CATALOG_ALBUM_REVIEW, id)];
+        }
+        if params.id != "2001" {
+            return vec![error(
+                methods::CATALOG_ALBUM_REVIEW,
+                id,
+                error_codes::NOT_FOUND,
+                "entidade inexistente",
+            )];
+        }
+        let review = AlbumReview {
+            source: "TiVo".into(),
+            text: "Resenha fictícia para testes do contrato.".into(),
+        };
+        vec![ok(methods::CATALOG_ALBUM_REVIEW, id, to_value(&review))]
+    }
+
+    fn catalog_artist_bio(&self, id: u64, params: Value) -> Vec<Message> {
+        let Ok(params) = serde_json::from_value::<CatalogTextParams>(params) else {
+            return vec![invalid_params(methods::CATALOG_ARTIST_BIO, id)];
+        };
+        if params.id.is_empty() {
+            return vec![invalid_params(methods::CATALOG_ARTIST_BIO, id)];
+        }
+        if params.id != "1001" {
+            return vec![error(
+                methods::CATALOG_ARTIST_BIO,
+                id,
+                error_codes::NOT_FOUND,
+                "entidade inexistente",
+            )];
+        }
+        let bio = ArtistBio {
+            source: "TiVo".into(),
+            text: "Bio fictícia para testes do contrato.".into(),
+        };
+        vec![ok(methods::CATALOG_ARTIST_BIO, id, to_value(&bio))]
+    }
+
     fn catalog_more(&self, id: u64, params: Value) -> Vec<Message> {
         let Ok(params) = serde_json::from_value::<CatalogMoreParams>(params) else {
             return vec![invalid_params(methods::CATALOG_MORE, id)];
@@ -1317,6 +1434,20 @@ impl FakeDaemon {
                 "index fora da fila",
             )];
         }
+        if tracks.is_empty() {
+            if !self.queue.is_empty() {
+                self.stash = Some(QueueStash {
+                    queue: self.queue.clone(),
+                    original: self.original.clone(),
+                    index: self.index,
+                    seed: self.seed,
+                    source: self.source.clone(),
+                    scope: self.scope.clone(),
+                });
+            }
+        } else {
+            self.stash = None;
+        }
         self.queue = tracks;
         self.original = self.queue.clone();
         self.index = index as usize;
@@ -1475,6 +1606,67 @@ impl FakeDaemon {
             source: self.source.clone(),
         };
         vec![ok(method, id, to_value(&result))]
+    }
+
+    fn queue_skip_occurrence(&mut self, method: &str, id: u64) -> Vec<Message> {
+        if self.queue.is_empty() {
+            return vec![ok(method, id, json!({}))];
+        }
+        let at = self.index.min(self.queue.len() - 1);
+        self.queue.remove(at);
+        self.index = at.min(self.queue.len().saturating_sub(1));
+        if self.queue.is_empty() {
+            self.index = 0;
+        }
+        self.status.index = self.index;
+        self.status.track_id = self.queue.get(self.index).copied();
+        vec![ok(method, id, json!({}))]
+    }
+
+    fn queue_restore(&mut self, method: &str, id: u64) -> Vec<Message> {
+        let Some(stash) = self.stash.take() else {
+            return vec![error(
+                method,
+                id,
+                error_codes::QUEUE_EMPTY,
+                "nada para restaurar",
+            )];
+        };
+        self.queue = stash.queue;
+        self.original = stash.original;
+        self.index = stash.index;
+        self.seed = stash.seed;
+        self.source = stash.source;
+        self.scope = stash.scope;
+        self.status.index = self.index;
+        self.status.track_id = self.queue.get(self.index).copied();
+        self.status.source = self.source.clone();
+        vec![ok(method, id, json!({}))]
+    }
+
+    fn queue_block_artist(&mut self, method: &str, id: u64, params: Value) -> Vec<Message> {
+        let Ok(params) = serde_json::from_value::<QueueBlockArtistParams>(params) else {
+            return vec![invalid_params(method, id)];
+        };
+        if !params.is_valid() {
+            return vec![invalid_params(method, id)];
+        }
+        if !self.blocked_artists.contains(&params.artist_id) {
+            self.blocked_artists.push(params.artist_id);
+        }
+        vec![ok(method, id, json!({}))]
+    }
+
+    fn queue_unblock_artist(&mut self, method: &str, id: u64, params: Value) -> Vec<Message> {
+        let Ok(params) = serde_json::from_value::<QueueBlockArtistParams>(params) else {
+            return vec![invalid_params(method, id)];
+        };
+        if !params.is_valid() {
+            return vec![invalid_params(method, id)];
+        }
+        self.blocked_artists
+            .retain(|blocked| blocked != &params.artist_id);
+        vec![ok(method, id, json!({}))]
     }
 
     fn repeat_set(&mut self, method: &str, id: u64, params: Value) -> Vec<Message> {

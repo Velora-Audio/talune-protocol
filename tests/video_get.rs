@@ -24,7 +24,7 @@ const ALBUM: &str = include_str!("../fixtures/responses/catalog.album.video_cove
 
 #[test]
 fn wire_is_1_24() {
-    assert_eq!(PROTOCOL_MINOR, 27);
+    assert_eq!(PROTOCOL_MINOR, 30);
 }
 
 #[test]

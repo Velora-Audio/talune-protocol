@@ -1,0 +1,9 @@
+{
+  "type": "response",
+  "id": 1,
+  "method": "catalog.albumReview",
+  "result": {
+    "source": "TiVo",
+    "text": "Resenha fictícia para testes do contrato."
+  }
+}
