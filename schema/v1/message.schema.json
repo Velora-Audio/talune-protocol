@@ -1089,6 +1089,9 @@
         },
         {
           "if": {
+            "required": [
+              "method"
+            ],
             "properties": {
               "method": {
                 "const": "catalog.albumReview"
@@ -1105,6 +1108,9 @@
         },
         {
           "if": {
+            "required": [
+              "method"
+            ],
             "properties": {
               "method": {
                 "const": "catalog.artistBio"
@@ -2868,6 +2874,9 @@
         },
         {
           "if": {
+            "required": [
+              "method"
+            ],
             "properties": {
               "method": {
                 "const": "catalog.albumReview"
@@ -2891,6 +2900,9 @@
         },
         {
           "if": {
+            "required": [
+              "method"
+            ],
             "properties": {
               "method": {
                 "const": "catalog.artistBio"
